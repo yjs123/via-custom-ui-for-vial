@@ -6,6 +6,7 @@ class WebRawHID implements WebUsbComInterface {
 
   private port: HIDDevice | null = null;
   private reportId: number = 0;
+  private reportLength: number = 0;
 
   get connected() {
     return this.port?.opened ?? false;
@@ -86,8 +87,18 @@ class WebRawHID implements WebUsbComInterface {
     const vialCollection = this.port.collections.find(
       (collection) => collection.usagePage === 0xff60 && collection.usage === 0x61,
     );
-    this.reportId = vialCollection?.outputReports?.[0]?.reportId ?? 0;
-    console.log(`Report Id: ${this.reportId}`);
+    const outputReport = vialCollection?.outputReports?.[0];
+    this.reportId = outputReport?.reportId ?? 0;
+    this.reportLength = outputReport
+      ? Math.ceil(
+          (outputReport.items ?? []).reduce(
+            (totalBits, item) =>
+              totalBits + (item.reportSize ?? 0) * (item.reportCount ?? 0),
+            0,
+          ) / 8,
+        )
+      : 0;
+    console.log(`Report Id: ${this.reportId}, output length: ${this.reportLength}`);
 
     if (onConnect) {
       onConnect();
@@ -108,13 +119,15 @@ class WebRawHID implements WebUsbComInterface {
   }
 
   async write(msg: Uint8Array) {
+    const report = new Uint8Array(Math.max(msg.byteLength, this.reportLength));
+    report.set(msg);
     console.log(
       `send: ${Array.from(msg)
         .map((v) => v.toString(16))
         .join(" ")}`,
     );
     try {
-      await this.port?.sendReport(this.reportId, msg);
+      await this.port?.sendReport(this.reportId, report);
     } catch (e) {
       console.error(e);
       throw e;

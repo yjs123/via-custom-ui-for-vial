@@ -141,7 +141,7 @@ export function useAppController() {
     } catch (error) {
       console.error(error);
       await via.Close();
-      alert("Failed to open the keyboard");
+      alert(`Failed to communicate with the keyboard: ${error instanceof Error ? error.message : String(error)}`);
       setLoading(false);
       if (isBle) window.location.reload();
       return;
@@ -153,7 +153,7 @@ export function useAppController() {
     } catch (error) {
       console.error(error);
       await via.Close();
-      alert("Failed to open the keyboard");
+      alert(`Failed to read the keyboard definition: ${error instanceof Error ? error.message : String(error)}`);
       setLoading(false);
       if (isBle) window.location.reload();
       return;

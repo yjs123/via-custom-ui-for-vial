@@ -18,7 +18,8 @@ class WebRawHID implements WebUsbComInterface {
   setReceiveCallback(recvHandler: ((msg: Uint8Array) => void) | null) {
     if (this.receiveCallback) this.port?.removeEventListener("inputreport", this.receiveCallback);
     this.receiveCallback = (e: HIDInputReportEvent) => {
-      recvHandler?.(new Uint8Array((e.data as DataView).buffer));
+      const { buffer, byteOffset, byteLength } = e.data;
+      recvHandler?.(new Uint8Array(buffer, byteOffset, byteLength));
     };
     this.port?.addEventListener("inputreport", this.receiveCallback);
     console.log(this.port);
@@ -82,9 +83,10 @@ class WebRawHID implements WebUsbComInterface {
       return Promise.reject(e);
     }
 
-    this.reportId =
-      this.port.collections.find((info) => info.outputReports?.[0]?.reportId ?? 0 > 0)
-        ?.outputReports?.[0]?.reportId ?? 0;
+    const vialCollection = this.port.collections.find(
+      (collection) => collection.usagePage === 0xff60 && collection.usage === 0x61,
+    );
+    this.reportId = vialCollection?.outputReports?.[0]?.reportId ?? 0;
     console.log(`Report Id: ${this.reportId}`);
 
     if (onConnect) {

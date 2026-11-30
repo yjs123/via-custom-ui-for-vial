@@ -30,6 +30,8 @@ export const via = new ViaKeyboard(
   navigator.bluetooth !== undefined,
 );
 
+let wasmInitPromise: ReturnType<typeof init> | undefined;
+
 export function useAppController() {
   const [vialJson, setVialJson] = useState<VialDefinition | undefined>();
   const [dynamicEntryCount, setDynamicEntryCount] = useState<DynamicEntryCount>({
@@ -149,6 +151,8 @@ export function useAppController() {
 
     let definition: Uint8Array;
     try {
+      wasmInitPromise ??= init();
+      await wasmInitPromise;
       definition = xz_decompress(await via.GetVialCompressedDefinition());
     } catch (error) {
       console.error(error);
@@ -197,7 +201,6 @@ export function useAppController() {
   }, []);
 
   useEffect(() => {
-    void init();
     void updateDeviceList().then((devices) => {
       setDeviceList(devices);
       if (devices[0]) {

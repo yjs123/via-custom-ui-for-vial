@@ -65,12 +65,12 @@
   font-size: 14px;
   align-content: center;
   overflow-wrap: anywhere;
-  background-color: rgba(148, 163, 184, 0.16);
-  border-radius: 3px;
 }
 
 .keymap-key button.layer-tap-tap {
   cursor: pointer;
+  background-color: rgba(148, 163, 184, 0.16);
+  border-radius: 3px;
 }
 
 .keymap-key button.layer-tap-tap:hover,

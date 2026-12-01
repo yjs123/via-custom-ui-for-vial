@@ -68,9 +68,9 @@ export function KeyLegend(props: {
     );
   }
 
-  // Vial labels some keycodes on two lines ("LS\n(" for the space cadet keys, "~\nEsc" for grave
-  // escape): draw both lines as plain text, there is no base keycode to select on them.
-  if (keycode.label.includes("\n")) {
+  // Show shifted symbols above the base key, matching the keycode catalog. Vial also encodes some
+  // two-line labels directly in the label (for example the space cadet and grave escape keys).
+  if (keycode.shiftedLabel !== undefined || keycode.label.includes("\n")) {
     const legend = keycodeLegendLines(keycode);
     return (
       <div className="layer-tap-legend">

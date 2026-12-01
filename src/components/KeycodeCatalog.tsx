@@ -627,7 +627,7 @@ export function KeycodeCatalog(props: {
           <Box
             className="keycode-catalog-scroll"
             sx={{
-              height: 340,
+              height: "clamp(240px, calc(100vh - 420px), 560px)",
               overflowY: "auto",
               overflowX: "hidden",
               borderRadius: "0 12px 12px 12px",

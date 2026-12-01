@@ -167,8 +167,8 @@ export function useAppController() {
     setVialJson(parsed);
     setCustomMenus((parsed?.menus ?? []) as MenuItemProperties[]);
     setKbName(parsed?.name ?? via.GetHidName());
-    setActiveMenu({ menuType: "quantum" });
     setDynamicEntryCount(await via.GetDynamicEntryCountAll());
+    setActiveMenu({ menuType: "quantum" });
 
     const ids = ((parsed?.menus ?? []) as MenuItemProperties[]).flatMap((top) =>
       top.content.reduce<[string, number, number, number?][]>((result, section) => {

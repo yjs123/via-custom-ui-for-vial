@@ -65,8 +65,14 @@ export function QuantumSettingsEditor(props: {
       : []),
   ];
   const visibleTabs = tabs.filter(
-    (menu) => !["Lighting", "KeyOverride", "AltRepeatKey", "Quantum"].includes(menu.id),
+    (menu) =>
+      !["Lighting", "KeyOverride", "AltRepeatKey", "Quantum"].includes(menu.id) &&
+      (menu.id !== "TapDance" || (props.dynamicEntryCount?.tapdance ?? 0) > 0) &&
+      (menu.id !== "Combos" || (props.dynamicEntryCount?.combo ?? 0) > 0),
   );
+  const selectedTabValue = visibleTabs.some((menu) => menu.id === tabValue)
+    ? tabValue
+    : "Keymap";
 
   useEffect(() => {
     if (props.macroCount === undefined) return;
@@ -174,7 +180,7 @@ export function QuantumSettingsEditor(props: {
     <>
       <Tabs
         className="quantum-main-tabs"
-        value={tabValue}
+        value={selectedTabValue}
         onChange={(_event, value) => setTabValue(value)}
         variant="scrollable"
         scrollButtons={false}
@@ -212,7 +218,7 @@ export function QuantumSettingsEditor(props: {
           key={menu.id}
           className={`quantum-tab-panel${menu.id === "Keymap" ? " keymap-tab-panel" : ""}${menu.id === "Quantum" ? " quantum-settings-tab-panel" : ""}${menu.id === "Macro" ? " macro-tab-panel" : ""}`}
           sx={{
-            display: tabValue === menu.id ? "block" : "none",
+            display: selectedTabValue === menu.id ? "block" : "none",
           }}
         >
           {menu.id === "Keymap" && props.keymap && props.dynamicEntryCount ? (

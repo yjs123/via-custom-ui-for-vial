@@ -14,6 +14,9 @@ export function LanguageSelector(props: {
       <Select
         value={props.lang}
         label="language"
+        displayEmpty
+        renderValue={() => "Language"}
+        aria-label="Language"
         onChange={(event) => props.onChange(event.target.value)}
       >
         {props.languageList.map((label) => (

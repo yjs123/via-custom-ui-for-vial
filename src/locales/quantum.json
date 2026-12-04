@@ -241,6 +241,8 @@
       "uploadSettings": "上传设置",
       "resetKeyboard": "重启键盘",
       "clearBonds": "清除配对",
+      "usageGuide": "使用教程",
+      "downloadUsageGuide": "下载使用教程",
       "deviceType": "设备",
       "deviceSlave": "从机(Slave)"
     },
@@ -495,6 +497,8 @@
       "uploadSettings": "Upload settings",
       "resetKeyboard": "Reset",
       "clearBonds": "Clear Settings",
+      "usageGuide": "User Guide",
+      "downloadUsageGuide": "Download user guide",
       "deviceType": "Device",
       "deviceSlave": "Slave"
     },

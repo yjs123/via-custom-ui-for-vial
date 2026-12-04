@@ -243,7 +243,7 @@ export function AppToolbar(props: AppToolbarProps) {
           whiteSpace: "nowrap",
         }}
       >
-        <Tooltip title="使用教程">
+        <Tooltip title={t.usageGuide}>
           <Button
             className="vial-action-button"
             component="a"
@@ -251,11 +251,11 @@ export function AppToolbar(props: AppToolbarProps) {
             download
             size="small"
             variant="contained"
-            aria-label="下载使用教程"
+            aria-label={t.downloadUsageGuide}
             startIcon={<DownloadIcon sx={{ fontSize: 18 }} />}
             sx={{ px: 1, py: 0.35, fontSize: "11px", whiteSpace: "nowrap" }}
           >
-            使用教程
+            {t.usageGuide}
           </Button>
         </Tooltip>
         {!isSlaveDevice && (

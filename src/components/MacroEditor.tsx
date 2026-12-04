@@ -421,6 +421,13 @@ function MacroEntry(props: {
       </div>
       <div>
         <Button onClick={() => setActions(getActions(props.buffer))}>{t.macro.revert}</Button>
+        <Button
+          color="error"
+          disabled={recording}
+          onClick={() => setActions([])}
+        >
+          {t.macro.clearAll}
+        </Button>
         <Button disabled={recording} onClick={() => props.onSave(actions)} variant="outlined">
           {t.macro.save}
         </Button>

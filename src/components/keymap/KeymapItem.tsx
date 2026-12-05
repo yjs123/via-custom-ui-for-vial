@@ -68,9 +68,11 @@ export function KeyLegend(props: {
     );
   }
 
+  const holdLegend = keycode.modNameLabel ?? keycode.modLabel ?? keycode.holdLabel;
+
   // Show shifted symbols above the base key, matching the keycode catalog. Vial also encodes some
   // two-line labels directly in the label (for example the space cadet and grave escape keys).
-  if (keycode.shiftedLabel !== undefined || keycode.label.includes("\n")) {
+  if (!holdLegend && (keycode.shiftedLabel !== undefined || keycode.label.includes("\n"))) {
     const legend = keycodeLegendLines(keycode);
     return (
       <div className="layer-tap-legend">
@@ -85,7 +87,6 @@ export function KeyLegend(props: {
   // Like the LT tap key, that second line can be selected on its own to pick the base keycode,
   // which lets a modifier stay attached to whatever key is chosen afterwards. As long as no base
   // keycode is set (tap === 0) the line stays empty instead of showing a placeholder.
-  const holdLegend = keycode.modNameLabel ?? keycode.modLabel ?? keycode.holdLabel;
   if (holdLegend) {
     return (
       <div className="layer-tap-legend">

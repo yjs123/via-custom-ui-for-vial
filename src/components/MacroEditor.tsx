@@ -15,64 +15,28 @@ export function MacroEditor(props: {
   macroCount: number;
   language?: UiLanguage;
 }) {
+  const t = quantumTranslations[props.language ?? "en"];
   const [macroData, setMacroData] = useState<{ [id: number]: number[] }>({});
+  const [macroBufferLength, setMacroBufferLength] = useState<number | null>(null);
   const boundaryRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     navigator.locks.request("load-macro", async () => {
-      if (props.macroIndex < 0 || props.macroIndex >= props.macroCount) return;
-      const newMacro = (await getMacros(props.macroIndex)) ?? macroData;
-      setMacroData(newMacro);
+      if (props.macroCount <= 0) return;
+      const [bufferLength, macros] = await Promise.all([
+        props.via.GetMacroBufferLen(),
+        props.via.GetMacros(props.macroCount - 1),
+      ]);
+      setMacroBufferLength(bufferLength);
+      setMacroData(Object.fromEntries(macros.slice(0, props.macroCount).map((macro, index) => [index, macro])));
     });
-  }, [props.macroIndex, props.macroCount]);
-
-  const getMacros = async (macroIndex: number) => {
-    if (macroIndex < 0 || macroIndex >= props.macroCount) return macroData;
-    const fetchedMacroIndex = Object.keys(macroData)
-      .map((k) => parseInt(k))
-      .sort((a, b) => a - b);
-    if (macroIndex != fetchedMacroIndex.findIndex((k) => k === macroIndex)) {
-      const readOffset = fetchedMacroIndex.reduce(
-        (acc, num, idx) => {
-          return num === idx
-            ? { id: idx + 1, offset: acc.offset + macroData[idx].length + 1 }
-            : acc;
-        },
-        { id: 0, offset: 0 },
-      );
-      const readLength = 28 * 4;
-      const macroArray: number[][] = [[]];
-
-      while (readOffset.id + macroArray.length <= macroIndex + 1) {
-        const buffer = await props.via.GetMacroBuffer(readOffset.offset, readLength);
-        buffer.reduce((acc, num) => {
-          if (num === 0) {
-            acc.push([]);
-          } else {
-            acc[acc.length - 1].push(num);
-          }
-          return acc;
-        }, macroArray);
-        readOffset.offset += readLength;
-      }
-      macroArray.pop();
-
-      const newMacro = { ...macroData };
-      macroArray.forEach((macro, idx) => {
-        if (readOffset.id + idx < props.macroCount) newMacro[readOffset.id + idx] = macro;
-      });
-
-      console.log(newMacro);
-
-      return newMacro;
-    }
-  };
+  }, [props.via, props.macroCount]);
 
   const sendMacros = (offset: number, data: number[]) => {
     props.via.SetMacroBuffer(offset, data);
   };
 
-  const saveMacros = async (actions: number[][], macroIndex: number) => {
+  const saveMacros = (actions: number[][], macroIndex: number) => {
     const actionBuffer = actions
       .map((action) => {
         if (action[0] == 1) {
@@ -105,7 +69,7 @@ export function MacroEditor(props: {
       })
       .flat();
 
-    const newMacroData = { ...macroData, ...(await getMacros(props.macroCount - 1)) };
+    const newMacroData = { ...macroData };
     newMacroData[macroIndex] = actionBuffer;
 
     const writeOffset = Object.entries(macroData)
@@ -125,9 +89,16 @@ export function MacroEditor(props: {
     setMacroData(newMacroData);
   };
 
+  const macroBufferUsed = Object.values(macroData).reduce((total, macro) => total + macro.length + 1, 0);
+
   return (
     <Box ref={boundaryRef}>
-      <Box className="editor-title">{`${quantumTranslations[props.language ?? "en"].macro.title}${props.macroIndex}`}</Box>
+      <Box className="editor-title">{`${t.macro.title}${props.macroIndex}`}</Box>
+      {macroBufferLength !== null && (
+        <Box sx={{ color: "text.secondary", fontSize: "0.875rem", mt: 0.5, mb: 1 }}>
+          {`${t.macro.used}: ${macroBufferUsed} / ${macroBufferLength} ${t.macro.bytes} · ${t.macro.remaining}: ${Math.max(0, macroBufferLength - macroBufferUsed)} ${t.macro.bytes}`}
+        </Box>
+      )}
       <MacroEntry
         buffer={macroData[props.macroIndex] ?? []}
         keycodeConverter={props.keycodeConverter}

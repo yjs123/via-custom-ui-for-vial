@@ -193,6 +193,20 @@
     },
     "macro": {
       "title": "编辑宏 M",
+      "namedTitle": "编辑宏",
+      "name": "宏名称",
+      "edit": "编辑宏设置",
+      "loop": "宏循环",
+      "loopModes": {
+        "none": "不循环",
+        "hold": "按住循环",
+        "toggle": "单击循环",
+        "count": "次数循环"
+      },
+      "loopCount": "循环次数",
+      "emergencyStop": "急停所有宏",
+      "saveFailed": "保存宏设置失败。",
+      "stopFailed": "停止宏播放失败。",
       "addText": "+文字",
       "addTap": "+单击",
       "addDown": "+按下",
@@ -210,7 +224,8 @@
       "clearAll": "清除所有指令",
       "revert": "还原",
       "save": "保存",
-      "none": "没有可用的宏"
+      "none": "没有可用的宏",
+      "noSpace": "宏缓冲区空间不足，未保存更改。"
     },
     "keyPopup": {
       "base": "基础键值(单击)",
@@ -454,6 +469,20 @@
     },
     "macro": {
       "title": "Edit macro M",
+      "namedTitle": "Edit macro",
+      "name": "Macro name",
+      "edit": "Edit macro settings",
+      "loop": "Macro loop",
+      "loopModes": {
+        "none": "Do not loop",
+        "hold": "Loop while held",
+        "toggle": "Toggle loop on click",
+        "count": "Repeat a set number of times"
+      },
+      "loopCount": "Repeat count",
+      "emergencyStop": "Stop all macros",
+      "saveFailed": "Failed to save macro settings.",
+      "stopFailed": "Failed to stop macro playback.",
       "addText": "+TEXT",
       "addTap": "+TAP",
       "addDown": "+DOWN",
@@ -471,7 +500,8 @@
       "clearAll": "Clear all commands",
       "revert": "Revert",
       "save": "Save",
-      "none": "No macros available."
+      "none": "No macros available.",
+      "noSpace": "Not enough macro buffer space. Changes were not saved."
     },
     "keyPopup": {
       "base": "Base(Tap)",

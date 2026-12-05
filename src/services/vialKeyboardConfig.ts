@@ -1,6 +1,14 @@
 import { KeycodeConverter, QmkKeycode } from "../components/keycodes/keycodeConverter";
 import { QuantumSettingsReadAll } from "./quantumSettings";
 import {
+  decodeMacroLoopSettings,
+  DEFAULT_MACRO_LOOP_SETTINGS,
+  encodeMacroLoopSettings,
+  loadMacroNames,
+  saveMacroNames,
+  type MacroLoopSettings,
+} from "./macroSettings";
+import {
   DynamicEntryCount,
   MenuItemDefiniton,
   MenuOptionalItemDefiniton,
@@ -19,6 +27,8 @@ export type VialKeyboardConfig = {
   keycode_version: string;
   layout_options: number;
   macro: (string | number)[][][];
+  macro_loop?: MacroLoopSettings[];
+  macro_names?: string[];
   tap_dance: TapDanceConfig[];
   combo: ComboConfig[];
   key_override: OverrideConfig[];
@@ -119,30 +129,36 @@ export async function VialKeyboardGetAllConfig(
 
   const quantum = await QuantumSettingsReadAll(via);
 
-  const macro = (await via.GetMacros(dynamicEntryCount.macro)).map((buffer) => {
+  const macroBuffers = dynamicEntryCount.macro > 0
+    ? (await via.GetMacros(dynamicEntryCount.macro - 1)).slice(0, dynamicEntryCount.macro)
+    : [];
+  const macroLoopSettings: MacroLoopSettings[] = [];
+  const macro = Array.from({ length: dynamicEntryCount.macro }, (_, index) => {
+    const { actions: macroBuffer, settings } = decodeMacroLoopSettings(macroBuffers[index] ?? []);
+    macroLoopSettings.push(settings);
     const newActions: (number | string)[][] = [];
     let idx = 0;
-    while (idx < buffer.length) {
-      if (buffer[idx] == 1) {
+    while (idx < macroBuffer.length) {
+      if (macroBuffer[idx] == 1) {
         idx += 1;
-        if (1 <= buffer[idx] && buffer[idx] <= 3) {
-          const keycode = buffer[idx + 1];
+        if (1 <= macroBuffer[idx] && macroBuffer[idx] <= 3) {
+          const keycode = macroBuffer[idx + 1];
           newActions.push([]);
           newActions[newActions.length - 1].push(
-            ["tap", "down", "up"][buffer[idx] - 1],
+            ["tap", "down", "up"][macroBuffer[idx] - 1],
             keycodeConverter.convertIntToKeycode(keycode).key,
           );
           idx += 2;
-        } else if (buffer[idx] == 4) {
-          const delay = buffer[idx + 1] - 1 + (buffer[idx + 2] - 1) * 255;
+        } else if (macroBuffer[idx] == 4) {
+          const delay = macroBuffer[idx + 1] - 1 + (macroBuffer[idx + 2] - 1) * 255;
           newActions.push([]);
           newActions[newActions.length - 1].push("delay", delay);
           idx += 3;
-        } else if (5 <= buffer[idx] && buffer[idx] <= 7) {
-          const keycode = buffer[idx + 1] | (buffer[idx + 2] << 8);
+        } else if (5 <= macroBuffer[idx] && macroBuffer[idx] <= 7) {
+          const keycode = macroBuffer[idx + 1] | (macroBuffer[idx + 2] << 8);
           newActions.push([]);
           newActions[newActions.length - 1].push(
-            ["tap", "down", "up"][buffer[idx] - 5],
+            ["tap", "down", "up"][macroBuffer[idx] - 5],
             keycodeConverter.convertIntToKeycode(keycode).key,
           );
           idx += 3;
@@ -154,7 +170,7 @@ export async function VialKeyboardGetAllConfig(
           newActions[newActions.length - 1].push("");
         }
         newActions[newActions.length - 1][1] += new TextDecoder().decode(
-          Uint8Array.from([buffer[idx]]),
+          Uint8Array.from([macroBuffer[idx]]),
         );
 
         idx += 1;
@@ -198,6 +214,8 @@ export async function VialKeyboardGetAllConfig(
     layout_options: layoutOption,
     layout,
     macro: macro,
+    macro_loop: macroLoopSettings,
+    macro_names: loadMacroNames(keyboardId.uid, dynamicEntryCount.macro),
     encoder_layout: encoders,
     tap_dance: tapdance,
     combo,
@@ -297,10 +315,9 @@ export async function VialKeyboardSetAllConfig(
     }),
   );
 
-  await via.SetMacroBuffer(
-    0,
-    config.macro
-      .map((macro) => {
+  const macroData = config.macro
+    .slice(0, dynamicEntryCount.macro)
+    .map((macro, macroIndex) => {
         const actions = macro
           .map((action) => {
             const [key, value] = action as [string, string | number];
@@ -324,11 +341,19 @@ export async function VialKeyboardSetAllConfig(
             }
           })
           .flat();
-        actions.push(0);
-        return actions;
-      })
-      .flat(),
-  );
+        return encodeMacroLoopSettings(
+          actions,
+          config.macro_loop?.[macroIndex] ?? DEFAULT_MACRO_LOOP_SETTINGS,
+        );
+    })
+    .flatMap((macro) => [...macro, 0]);
+  const macroBufferLength = await via.GetMacroBufferLen();
+  if (macroData.length > macroBufferLength) {
+    throw new Error("Macro configuration exceeds the keyboard macro buffer.");
+  }
+  await navigator.locks.request("macro-buffer-write", async () => {
+    await via.SetMacroBuffer(0, macroData);
+  });
 
   await via.SetQuantumSettingsValue(config.settings);
 
@@ -337,5 +362,10 @@ export async function VialKeyboardSetAllConfig(
       await via.SetCustomValue(element.slice(1) as number[], config.custom[element[0]]);
       await via.SaveCustomValue(element.slice(1) as number[]);
     }
+  }
+
+  if (config.macro_names) {
+    const keyboardId = await via.GetVialKeyboardId();
+    saveMacroNames(keyboardId.uid, config.macro_names);
   }
 }

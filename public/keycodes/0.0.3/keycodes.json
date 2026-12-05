@@ -3616,6 +3616,14 @@
       "LM_ON"
     ]
   },
+  "0x7720": {
+    "group": "macro",
+    "key": "QK_MACRO_STOP",
+    "label": "急停",
+    "aliases": [
+      "MSTOP"
+    ]
+  },
   "0x7811": {
     "group": "led_matrix",
     "key": "QK_LED_MATRIX_OFF",

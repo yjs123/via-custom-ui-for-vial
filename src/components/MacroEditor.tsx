@@ -6,6 +6,7 @@ import { quantumTranslations, type UiLanguage } from "../locales/translations";
 import { KeycodeConverter, QmkKeycode } from "./keycodes/keycodeConverter";
 import { EditableKey } from "./KeymapEditor";
 import { KeycodeCatalog } from "./KeycodeCatalog";
+import { decodeMacroLoopSettings, encodeMacroLoopSettings, type MacroLoopSettings } from "../services/macroSettings";
 
 
 export function MacroEditor(props: {
@@ -13,6 +14,8 @@ export function MacroEditor(props: {
   keycodeConverter: KeycodeConverter;
   macroIndex: number;
   macroCount: number;
+  macroName: string;
+  macroLoopSettings: MacroLoopSettings;
   language?: UiLanguage;
 }) {
   const t = quantumTranslations[props.language ?? "en"];
@@ -32,11 +35,12 @@ export function MacroEditor(props: {
     });
   }, [props.via, props.macroCount]);
 
-  const sendMacros = (offset: number, data: number[]) => {
-    props.via.SetMacroBuffer(offset, data);
+  const sendMacros = async (offset: number, data: number[]) => {
+    await props.via.SetMacroBuffer(offset, data);
   };
 
-  const saveMacros = (actions: number[][], macroIndex: number) => {
+  const saveMacros = async (actions: number[][], macroIndex: number) => {
+    await navigator.locks.request("macro-buffer-write", async () => {
     const actionBuffer = actions
       .map((action) => {
         if (action[0] == 1) {
@@ -76,31 +80,37 @@ export function MacroEditor(props: {
       .filter((m) => parseInt(m[0]) < macroIndex)
       .reduce((acc, m) => acc + m[1].length + 1, 0);
 
-    const writeData = Object.entries(newMacroData)
+    newMacroData[macroIndex] = encodeMacroLoopSettings(actionBuffer, props.macroLoopSettings);
+    const updatedWriteData = Object.entries(newMacroData)
       .filter((m) => parseInt(m[0]) >= macroIndex)
       .reduce((acc, m) => {
         acc.push(...m[1], 0);
         return acc;
       }, [] as number[]);
-    console.log(`write macro data. offset:${writeOffset} length:${writeData.length}`);
-    console.log(writeData);
-    sendMacros(writeOffset, writeData);
+    if (macroBufferLength !== null && writeOffset + updatedWriteData.length > macroBufferLength) {
+      alert(t.macro.noSpace);
+      return;
+    }
+    console.log(`write macro data. offset:${writeOffset} length:${updatedWriteData.length}`);
+    console.log(updatedWriteData);
+    await sendMacros(writeOffset, updatedWriteData);
 
-    setMacroData(newMacroData);
+      setMacroData(newMacroData);
+    });
   };
 
   const macroBufferUsed = Object.values(macroData).reduce((total, macro) => total + macro.length + 1, 0);
 
   return (
     <Box ref={boundaryRef}>
-      <Box className="editor-title">{`${t.macro.title}${props.macroIndex}`}</Box>
+      <Box className="editor-title">{props.macroName || `${t.macro.title}${props.macroIndex}`}</Box>
       {macroBufferLength !== null && (
         <Box sx={{ color: "text.secondary", fontSize: "0.875rem", mt: 0.5, mb: 1 }}>
           {`${t.macro.used}: ${macroBufferUsed} / ${macroBufferLength} ${t.macro.bytes} · ${t.macro.remaining}: ${Math.max(0, macroBufferLength - macroBufferUsed)} ${t.macro.bytes}`}
         </Box>
       )}
       <MacroEntry
-        buffer={macroData[props.macroIndex] ?? []}
+        buffer={decodeMacroLoopSettings(macroData[props.macroIndex] ?? []).actions}
         keycodeConverter={props.keycodeConverter}
         boundaryRef={boundaryRef}
         language={props.language}
@@ -115,7 +125,7 @@ function MacroEntry(props: {
   keycodeConverter: KeycodeConverter;
   boundaryRef?: React.RefObject<HTMLDivElement>;
   language?: UiLanguage;
-  onSave: (actions: number[][]) => void;
+  onSave: (actions: number[][]) => void | Promise<void>;
 }) {
   const t = quantumTranslations[props.language ?? "en"];
   const [actions, setActions] = useState<number[][]>([[]]);

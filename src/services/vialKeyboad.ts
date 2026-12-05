@@ -68,6 +68,7 @@ enum via_command_id {
   id_dynamic_keymap_set_buffer = 0x13,
   id_dynamic_keymap_get_encoder = 0x14,
   id_dynamic_keymap_set_encoder = 0x15,
+  id_dynamic_keymap_macro_stop = 0x16,
   id_battery = 0xbb,
   id_current_layer = 0xbc,
   id_reboot = 0xbd,
@@ -747,6 +748,13 @@ class VialKeyboard {
         ];
       }),
     );
+  }
+
+  async StopMacroPlayback() {
+    const response = await this.Command([via_command_id.id_dynamic_keymap_macro_stop]);
+    if (response[0] !== via_command_id.id_dynamic_keymap_macro_stop) {
+      throw new Error(`VIA macro stop command failed: ${this.formatHex(response)}`);
+    }
   }
 
   async GetCombo(ids: number[]) {

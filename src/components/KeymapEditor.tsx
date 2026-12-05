@@ -46,6 +46,7 @@ export function KeymapEditor(props: {
   language: UiLanguage;
   onLanguageChange: (language: UiLanguage) => void;
   keymapLanguage: string;
+  macroNames?: string[];
   dynamicEntryCount: {
     layer: number;
     macro: number;
@@ -66,8 +67,9 @@ export function KeymapEditor(props: {
       props.keymapLanguage,
       "0.0.3",
       props.language,
+      props.macroNames,
     ).then((k) => setKeycodeConverter(k));
-  }, [props.dynamicEntryCount.layer, props.keymap.customKeycodes, props.dynamicEntryCount, props.keymapLanguage, props.language]);
+  }, [props.dynamicEntryCount.layer, props.keymap.customKeycodes, props.dynamicEntryCount, props.keymapLanguage, props.language, props.macroNames]);
 
   useEffect(() => {
     if (!focusedKey) return;

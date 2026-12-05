@@ -1,4 +1,5 @@
-import { Box, Button, Tab, Tabs } from "@mui/material";
+import { Box, Button, IconButton, Menu, MenuItem, Popover, Stack, Tab, Tabs, TextField } from "@mui/material";
+import { ChevronRight, EditOutlined, StopCircleOutlined } from "@mui/icons-material";
 import { useEffect, useState } from "react";
 import { QuantumSettingDefinition } from "../services/quantumSettings";
 import { ViaKeyboard } from "../services/vialKeyboad";
@@ -10,6 +11,15 @@ import { LightingEditor } from "./LightingEditor";
 import { AltRepeatKeySelector, ComboOverrideEditor, KeymapEditor, KeymapProperties, KeyOverrideSelector, TapDanceSelector } from "./KeymapEditor";
 import { MatrixTester } from "./MatrixTester";
 import { DynamicEntryCount } from "../services/vialKeyboad";
+import {
+  decodeMacroLoopSettings,
+  DEFAULT_MACRO_LOOP_SETTINGS,
+  encodeMacroLoopSettings,
+  loadMacroNames,
+  saveMacroNames,
+  type MacroLoopMode,
+  type MacroLoopSettings,
+} from "../services/macroSettings";
 
 export function QuantumSettingsEditor(props: {
   via: ViaKeyboard;
@@ -34,6 +44,17 @@ export function QuantumSettingsEditor(props: {
   const [selectedMacroIndex, setSelectedMacroIndex] = useState(0);
   const [keycodeConverter, setKeycodeConverter] = useState<KeycodeConverter>();
   const [mouseKeysSupported, setMouseKeysSupported] = useState<boolean | null>(null);
+  const [macroNames, setMacroNames] = useState<string[]>([]);
+  const [macroLoopSettings, setMacroLoopSettings] = useState<MacroLoopSettings[]>([]);
+  const [macroUid, setMacroUid] = useState<string | null>(null);
+  const [macroRevision, setMacroRevision] = useState(0);
+  const [macroEditorAnchor, setMacroEditorAnchor] = useState<HTMLElement | null>(null);
+  const [macroLoopAnchor, setMacroLoopAnchor] = useState<HTMLElement | null>(null);
+  const [editingMacroIndex, setEditingMacroIndex] = useState<number | null>(null);
+  const [draftMacroName, setDraftMacroName] = useState("");
+  const [draftMacroLoopSettings, setDraftMacroLoopSettings] = useState<MacroLoopSettings>(DEFAULT_MACRO_LOOP_SETTINGS);
+  const [savingMacroOptions, setSavingMacroOptions] = useState(false);
+  const [stoppingMacros, setStoppingMacros] = useState(false);
 
   const t = quantumTranslations[props.language ?? "en"];
   const layoutLanguageTabs = quantumTranslations.layoutLanguageTabs as Record<
@@ -73,6 +94,76 @@ export function QuantumSettingsEditor(props: {
   const selectedTabValue = visibleTabs.some((menu) => menu.id === tabValue)
     ? tabValue
     : "Keymap";
+
+  const openMacroEditor = (event: React.MouseEvent<HTMLElement>, index: number) => {
+    event.stopPropagation();
+    setEditingMacroIndex(index);
+    setDraftMacroName(macroNames[index] || `M${index}`);
+    setDraftMacroLoopSettings(macroLoopSettings[index] ?? DEFAULT_MACRO_LOOP_SETTINGS);
+    setMacroEditorAnchor(event.currentTarget);
+  };
+
+  const saveMacroOptions = async () => {
+    if (editingMacroIndex === null || !props.macroCount || macroUid === null) return;
+    const count = props.macroCount;
+    const macroIndex = editingMacroIndex;
+    setSavingMacroOptions(true);
+    try {
+      await navigator.locks.request("macro-buffer-write", async () => {
+      const macros = (await props.via.GetMacros(count - 1)).slice(0, count);
+      while (macros.length < count) macros.push([]);
+      macros[macroIndex] = encodeMacroLoopSettings(
+        macros[macroIndex],
+        draftMacroLoopSettings,
+      );
+
+      const writeOffset = macros
+        .slice(0, macroIndex)
+        .reduce((offset, macro) => offset + macro.length + 1, 0);
+      const writeData = macros
+        .slice(macroIndex)
+        .flatMap((macro) => [...macro, 0]);
+      const bufferLength = await props.via.GetMacroBufferLen();
+      if (writeOffset + writeData.length > bufferLength) {
+        throw new Error(t.macro.noSpace);
+      }
+      await props.via.SetMacroBuffer(writeOffset, writeData);
+
+      const nextNames = [...macroNames];
+      nextNames[macroIndex] = draftMacroName.trim() === `M${macroIndex}`
+        ? ""
+        : draftMacroName.trim();
+      if (macroUid !== null) saveMacroNames(macroUid, nextNames);
+      setMacroNames(nextNames);
+      setMacroLoopSettings((current) => {
+        const next = [...current];
+        next[macroIndex] = {
+          ...draftMacroLoopSettings,
+          count: Math.min(255, Math.max(1, Math.round(draftMacroLoopSettings.count))),
+        };
+        return next;
+      });
+      setMacroRevision((revision) => revision + 1);
+      setMacroEditorAnchor(null);
+      setEditingMacroIndex(null);
+      });
+    } catch (error) {
+      alert(error instanceof Error ? error.message : t.macro.saveFailed);
+    } finally {
+      setSavingMacroOptions(false);
+    }
+  };
+
+  const stopAllMacros = async () => {
+    setStoppingMacros(true);
+    try {
+      await props.via.StopMacroPlayback();
+    } catch (error) {
+      alert(error instanceof Error ? error.message : t.macro.stopFailed);
+    } finally {
+      setStoppingMacros(false);
+    }
+  };
 
   useEffect(() => {
     if (props.macroCount === undefined) return;
@@ -123,6 +214,43 @@ export function QuantumSettingsEditor(props: {
       cancelled = true;
     };
   }, [props.via]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const count = props.macroCount ?? 0;
+    if (count <= 0) return;
+
+    const loadMacroOptions = async () => {
+      try {
+        const [keyboardId, macros] = await Promise.all([
+          props.via.GetVialKeyboardId(),
+          props.via.GetMacros(count - 1),
+        ]);
+        if (cancelled) return;
+        setMacroUid(keyboardId.uid.toString());
+        setMacroNames(loadMacroNames(keyboardId.uid, count));
+        setMacroLoopSettings(Array.from({ length: count }, (_, index) =>
+          decodeMacroLoopSettings(macros[index] ?? []).settings,
+        ));
+      } catch (error) {
+        console.error("Failed to load macro options:", error);
+      }
+    };
+    void loadMacroOptions();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [props.via, props.macroCount, macroRevision]);
+
+  useEffect(() => {
+    const refreshMacroOptions = (event: Event) => {
+      const detail = (event as CustomEvent<string>).detail;
+      if (detail === macroUid) setMacroRevision((revision) => revision + 1);
+    };
+    window.addEventListener("cmkb-macro-options-updated", refreshMacroOptions);
+    return () => window.removeEventListener("cmkb-macro-options-updated", refreshMacroOptions);
+  }, [macroUid]);
 
   useEffect(() => {
     console.log("read quantum values");
@@ -228,6 +356,7 @@ export function QuantumSettingsEditor(props: {
               language={props.language}
               onLanguageChange={props.onLanguageChange}
               keymapLanguage={props.keymapLanguage}
+              macroNames={macroNames}
               dynamicEntryCount={props.dynamicEntryCount}
             />
           ) : menu.id === "Combos" && props.dynamicEntryCount ? (
@@ -458,43 +587,165 @@ export function QuantumSettingsEditor(props: {
             <Box sx={{ p: 2 }}>
               {keycodeConverter && (props.macroCount ?? 0) > 0 ? (
                 <>
-                  <Box
-                    sx={{
-                      display: "grid",
-                      gridTemplateColumns: "repeat(auto-fit, 50px)",
-                      justifyContent: "start",
-                      gap: 0.5,
-                      mb: 2,
-                    }}
-                  >
-                    {Array.from({ length: props.macroCount ?? 0 }, (_, index) => (
-                      <Button
-                        key={index}
-                        variant={selectedMacroIndex === index ? "contained" : "outlined"}
-                        color={selectedMacroIndex === index ? "primary" : "inherit"}
-                        onClick={() => setSelectedMacroIndex(index)}
-                        sx={{
-                          width: 50,
-                          minWidth: 50,
-                          minHeight: 44,
-                          px: 0,
-                          color: selectedMacroIndex === index ? "#f8fafc" : "#cbd5e1",
-                          borderColor: "rgba(148, 163, 184, 0.5)",
-                          backgroundColor:
-                            selectedMacroIndex === index ? "rgba(59, 130, 246, 0.32)" : "transparent",
-                        }}
-                      >
-                        M{index}
-                      </Button>
-                    ))}
-                  </Box>
+                  <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" sx={{ mb: 2 }}>
+                    <Box
+                      sx={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, 72px)",
+                        justifyContent: "start",
+                        gap: 0.75,
+                        flex: "1 1 540px",
+                      }}
+                    >
+                      {Array.from({ length: props.macroCount ?? 0 }, (_, index) => {
+                        const name = macroNames[index] || `M${index}`;
+                        return (
+                          <Box key={index} sx={{ position: "relative", width: 72, height: 44 }}>
+                            <Button
+                              title={name}
+                              variant={selectedMacroIndex === index ? "contained" : "outlined"}
+                              color={selectedMacroIndex === index ? "primary" : "inherit"}
+                              onClick={() => setSelectedMacroIndex(index)}
+                              sx={{
+                                width: 72,
+                                minWidth: 72,
+                                minHeight: 44,
+                                px: 0.75,
+                                pr: 3,
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap",
+                                color: selectedMacroIndex === index ? "#f8fafc" : "#cbd5e1",
+                                borderColor: "rgba(148, 163, 184, 0.5)",
+                                backgroundColor:
+                                  selectedMacroIndex === index ? "rgba(59, 130, 246, 0.32)" : "transparent",
+                              }}
+                            >
+                              {name}
+                            </Button>
+                            <IconButton
+                              aria-label={`${t.macro.edit} ${name}`}
+                              title={t.macro.edit}
+                              size="small"
+                              disabled={macroUid === null || macroLoopSettings[index] === undefined}
+                              onClick={(event) => openMacroEditor(event, index)}
+                              sx={{
+                                position: "absolute",
+                                top: -5,
+                                right: -5,
+                                width: 20,
+                                height: 20,
+                                p: 0,
+                                color: "text.secondary",
+                                bgcolor: "background.paper",
+                                border: "1px solid",
+                                borderColor: "divider",
+                                "&:hover": { color: "primary.main", bgcolor: "background.paper" },
+                              }}
+                            >
+                              <EditOutlined sx={{ fontSize: 13 }} />
+                            </IconButton>
+                          </Box>
+                        );
+                      })}
+                    </Box>
+                    <Button
+                      color="error"
+                      variant="outlined"
+                      startIcon={<StopCircleOutlined />}
+                      disabled={stoppingMacros}
+                      onClick={() => void stopAllMacros()}
+                      sx={{ minHeight: 40, flex: "0 0 auto" }}
+                    >
+                      {t.macro.emergencyStop}
+                    </Button>
+                  </Stack>
                   <MacroEditor
+                    key={`${selectedMacroIndex}-${macroRevision}`}
                     via={props.via}
                     keycodeConverter={keycodeConverter}
                     macroIndex={selectedMacroIndex}
                     macroCount={props.macroCount ?? 0}
+                    macroName={macroNames[selectedMacroIndex] || `M${selectedMacroIndex}`}
+                    macroLoopSettings={macroLoopSettings[selectedMacroIndex] ?? DEFAULT_MACRO_LOOP_SETTINGS}
                     language={props.language}
                   />
+                  <Popover
+                    open={editingMacroIndex !== null && macroEditorAnchor !== null}
+                    anchorEl={macroEditorAnchor}
+                    onClose={() => {
+                      setMacroEditorAnchor(null);
+                      setEditingMacroIndex(null);
+                    }}
+                    anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+                    transformOrigin={{ vertical: "top", horizontal: "right" }}
+                  >
+                    <Stack spacing={1.5} sx={{ p: 2, width: 280, maxWidth: "calc(100vw - 32px)" }}>
+                      <TextField
+                        autoFocus
+                        size="small"
+                        label={t.macro.name}
+                        value={draftMacroName}
+                        onChange={(event) => setDraftMacroName(event.target.value)}
+                        inputProps={{ maxLength: 40 }}
+                      />
+                      <Button
+                        variant="outlined"
+                        endIcon={<ChevronRight />}
+                        onClick={(event) => setMacroLoopAnchor(event.currentTarget)}
+                      >
+                        {t.macro.loop}: {t.macro.loopModes[draftMacroLoopSettings.mode]}
+                      </Button>
+                      {draftMacroLoopSettings.mode === "count" && (
+                        <TextField
+                          size="small"
+                          type="number"
+                          label={t.macro.loopCount}
+                          value={draftMacroLoopSettings.count}
+                          inputProps={{ min: 1, max: 255 }}
+                          onChange={(event) => setDraftMacroLoopSettings((current) => ({
+                            ...current,
+                            count: Math.min(255, Math.max(1, Number(event.target.value) || 1)),
+                          }))}
+                        />
+                      )}
+                      <Stack direction="row" justifyContent="flex-end" spacing={1}>
+                        <Button
+                          onClick={() => {
+                            setMacroEditorAnchor(null);
+                            setEditingMacroIndex(null);
+                          }}
+                        >
+                          {t.common.cancel}
+                        </Button>
+                        <Button
+                          variant="contained"
+                          disabled={savingMacroOptions}
+                          onClick={() => void saveMacroOptions()}
+                        >
+                          {t.common.save}
+                        </Button>
+                      </Stack>
+                      <Menu
+                        anchorEl={macroLoopAnchor}
+                        open={macroLoopAnchor !== null}
+                        onClose={() => setMacroLoopAnchor(null)}
+                      >
+                        {(["hold", "toggle", "count", "none"] as MacroLoopMode[]).map((mode) => (
+                          <MenuItem
+                            key={mode}
+                            selected={draftMacroLoopSettings.mode === mode}
+                            onClick={() => {
+                              setDraftMacroLoopSettings((current) => ({ ...current, mode }));
+                              setMacroLoopAnchor(null);
+                            }}
+                          >
+                            {t.macro.loopModes[mode]}
+                          </MenuItem>
+                        ))}
+                      </Menu>
+                    </Stack>
+                  </Popover>
                 </>
               ) : (
                 <Box sx={{ color: "#cbd5e1" }}>

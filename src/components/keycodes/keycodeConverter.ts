@@ -338,6 +338,7 @@ export class KeycodeConverter {
     language: string = "US",
     version: string = "0.0.3",
     uiLanguage: string = "en",
+    macroNames: string[] = [],
   ) {
     const { keycodes, keycodeRange: keycode_range, keycodeLocale } =
       await loadStaticKeycodeData(version);
@@ -358,6 +359,7 @@ export class KeycodeConverter {
       language,
       customKeycodeTranslations,
       uiLanguage,
+      macroNames,
     );
   }
 
@@ -371,6 +373,7 @@ export class KeycodeConverter {
     language: string = "US",
     customKeycodeTranslations: { [key: string]: string } = {},
     uiLanguage: string = "en",
+    macroNames: string[] = [],
   ) {
     this.customKeycodes = customKeycodes;
     this.layer = layer;
@@ -391,7 +394,8 @@ export class KeycodeConverter {
           const value = parseInt(k[0]);
           const isDynamicMacro =
             value >= keycode_range.QK_MACRO.start && value <= keycode_range.QK_MACRO.end;
-          return !isDynamicMacro || value - keycode_range.QK_MACRO.start < macroCount;
+          const isMacroStop = k[1].key === "QK_MACRO_STOP";
+          return isMacroStop || !isDynamicMacro || value - keycode_range.QK_MACRO.start < macroCount;
         },
       )
       .map((k) => {
@@ -420,11 +424,15 @@ export class KeycodeConverter {
             shiftedLabel = languageDefinition.shiftedLabel;
           }
 
+          const isDynamicMacro =
+            value >= keycode_range.QK_MACRO.start && value <= keycode_range.QK_MACRO.end;
+          const macroIndex = isDynamicMacro ? value - keycode_range.QK_MACRO.start : -1;
+          const macroName = macroNames[macroIndex]?.trim();
           return {
             value: parseInt(k[0]),
             ...k[1],
             shiftedLabel: shiftedLabel,
-            label: langLabel ?? k[1].label ?? k[1].aliases?.[0] ?? k[1].key,
+            label: macroName || langLabel || k[1].label || k[1].aliases?.[0] || k[1].key,
           };
         }
       });

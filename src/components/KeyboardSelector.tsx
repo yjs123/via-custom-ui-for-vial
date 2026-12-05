@@ -1,12 +1,12 @@
 import { FormControl, MenuItem, Select, Typography } from "@mui/material";
 
-const isTauri = import.meta.env.TAURI_ENV_PLATFORM !== undefined;
-
 export function KeyboardSelector(props: {
   deviceIndex: number | undefined;
   deviceList: { name: string; index: number; connection: "usb" | "ble" }[];
   onChange: (idx: number) => void;
   onOpen: () => void;
+  open: boolean;
+  onClose: () => void;
 }) {
   return (
     <FormControl
@@ -73,6 +73,7 @@ export function KeyboardSelector(props: {
       {/* <InputLabel>Select Keyboard</InputLabel> */}
       <Select
         variant="outlined"
+        open={props.open}
         value={props.deviceIndex ?? ""}
         sx={{ fontSize: "13px !important" }}
         renderValue={(selected) => {
@@ -89,9 +90,10 @@ export function KeyboardSelector(props: {
           console.log(e.target.value);
           props.onChange(Number(e.target.value));
         }}
-        onOpen={(_) => {
+        onOpen={() => {
           props.onOpen();
         }}
+        onClose={props.onClose}
         MenuProps={{
           PaperProps: {
             sx: {
@@ -130,23 +132,6 @@ export function KeyboardSelector(props: {
             </Typography>
           </MenuItem>
         ))}
-        {!isTauri && navigator.hid === undefined ? (
-          <></>
-        ) : (
-          <MenuItem
-            key="new-device"
-            value={-1}
-            sx={{
-              display: isTauri ? "none" : "block",
-              color: "#c3d0e0",
-              backgroundColor: "#0f172a",
-              fontSize: "13px",
-              "&:hover": { backgroundColor: "#334155" },
-            }}
-          >
-            Add New Keyboard
-          </MenuItem>
-        )}
       </Select>
     </FormControl>
   );

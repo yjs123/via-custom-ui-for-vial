@@ -15,7 +15,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { ChangeEvent, MouseEvent, RefObject } from "react";
+import { ChangeEvent, MouseEvent, RefObject, useState } from "react";
 import { quantumTranslations, type UiLanguage } from "../locales/translations";
 import { isSlaveDeviceType } from "../services/vialKeyboad";
 import { KeyboardSelector } from "./KeyboardSelector";
@@ -52,11 +52,11 @@ type AppToolbarProps = {
   deviceIndex: number | undefined;
   deviceList: Array<{ index: number; name: string; connection: "usb" | "ble" }>;
   onDeviceChange: (index: number | undefined) => void;
+  onDeviceDiscover: () => Promise<void>;
   onDeviceSelectorOpen: () => Promise<void>;
   loading: boolean;
   connected: boolean;
   loadedDeviceIndex: number | undefined;
-  onLoad: () => void;
   onAppRefresh: () => void;
   currentLayer: number | null;
   onRefreshLayer: () => void;
@@ -83,6 +83,7 @@ type AppToolbarProps = {
 
 export function AppToolbar(props: AppToolbarProps) {
   const { vialFileInputRef, onFileChange } = props;
+  const [deviceSelectorOpen, setDeviceSelectorOpen] = useState(false);
   const splitBatteryLevels: [number | null, number | null] | null =
     Array.isArray(props.batteryLevels) && props.batteryLevels.length === 2
       ? [
@@ -114,6 +115,19 @@ export function AppToolbar(props: AppToolbarProps) {
     ? `L ${leftBatteryLevel ?? "--"}% / R ${rightBatteryLevel ?? "--"}%`
     : `${singleBatteryLevel ?? "--"}%`;
 
+  const discoverKeyboards = async () => {
+    try {
+      await props.onDeviceDiscover();
+      setDeviceSelectorOpen(true);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        setDeviceSelectorOpen(true);
+        return;
+      }
+      console.error("Failed to discover keyboards:", error);
+    }
+  };
+
   return (
     <Box
       className="app-toolbar"
@@ -139,31 +153,36 @@ export function AppToolbar(props: AppToolbarProps) {
           maxWidth: 560,
         }}
       >
-        <KeyboardSelector
-          deviceIndex={props.deviceIndex}
-          deviceList={props.deviceList}
-          onChange={props.onDeviceChange}
-          onOpen={props.onDeviceSelectorOpen}
-        />
         <Button
           className="vial-action-button"
           data-keymap-load="true"
           variant="contained"
           size="small"
-          disabled={props.deviceIndex === undefined || props.loading}
-          onClick={props.onLoad}
+          disabled={props.loading}
+          onClick={() => void discoverKeyboards()}
           sx={{
-            ml: 1,
             my: 0,
             alignSelf: "center",
-            minWidth: 46,
+            minWidth: 76,
             px: 1,
             py: 0.35,
             fontSize: "11px",
+            whiteSpace: "nowrap",
           }}
         >
-          {t.load}
+          {t.connectKeyboard}
         </Button>
+        <KeyboardSelector
+          deviceIndex={props.deviceIndex}
+          deviceList={props.deviceList}
+          onChange={props.onDeviceChange}
+          onOpen={() => {
+            void props.onDeviceSelectorOpen();
+            setDeviceSelectorOpen(true);
+          }}
+          open={deviceSelectorOpen}
+          onClose={() => setDeviceSelectorOpen(false)}
+        />
         <Tooltip title={t.refreshApp}>
           <IconButton
             className="vial-action-button"

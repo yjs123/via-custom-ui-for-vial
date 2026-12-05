@@ -224,6 +224,7 @@
     },
     "toolbar": {
       "load": "加载",
+      "connectKeyboard": "连接键盘",
       "refreshApp": "刷新应用",
       "currentLayer": "当前层",
       "refreshCurrentLayer": "刷新当前层",
@@ -484,6 +485,7 @@
     },
     "toolbar": {
       "load": "Load",
+      "connectKeyboard": "Connect keyboard",
       "refreshApp": "Refresh app",
       "currentLayer": "Current Layer",
       "refreshCurrentLayer": "Refresh current layer",

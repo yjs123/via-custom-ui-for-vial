@@ -10,14 +10,10 @@ import { useEffect, useState } from "react";
 import { AppToolbar, KeymapStyle } from "./components/AppToolbar";
 import { quantumTranslations } from "./locales/translations";
 import { UiLanguageContext } from "./locales/UiLanguageContext";
-import {
-  discardPendingKeycapAudio,
-  prepareKeycapAudio,
-} from "./components/KeymapEditor";
 import { QuantumSettingsEditor } from "./components/QuantumSettingsEditor";
 import { ViaMenuItem } from "./components/ViaMenuItem";
 import { isSlaveDeviceType } from "./services/vialKeyboad";
-import { useAppController, via } from "./useAppController";
+import { isTauri, useAppController, via } from "./useAppController";
 
 function App() {
   const [keymapStyle, setKeymapStyle] = useState<KeymapStyle>("classic");
@@ -102,26 +98,33 @@ function App() {
             onThemeToggle={() => setLightTheme((isLight) => !isLight)}
             deviceIndex={deviceIndex}
             deviceList={deviceList}
-            onDeviceChange={setDeviceIndex}
+            onDeviceChange={(index) => {
+              if (index === undefined) return;
+              setDeviceIndex(index);
+              window.dispatchEvent(new CustomEvent("vial-clear-focused-key"));
+              if (connected && loadedDeviceIndex === index) {
+                window.dispatchEvent(new Event("vial-reload-keymap"));
+              } else {
+                void openKeyboard(index);
+              }
+            }}
+            onDeviceDiscover={async () => {
+              if (!isTauri && navigator.hid) {
+                await navigator.hid.requestDevice({
+                  filters: [{ usagePage: 0xff60, usage: 0x61 }],
+                });
+              }
+              const devices = await updateDeviceList();
+              setDeviceList(devices);
+              setDeviceIndex(undefined);
+            }}
             onDeviceSelectorOpen={async () => {
               const devices = await updateDeviceList();
               setDeviceList(devices);
-              setDeviceIndex((currentIndex) => currentIndex ?? devices[0]?.index);
             }}
             loading={loading}
             connected={connected}
             loadedDeviceIndex={loadedDeviceIndex}
-            onLoad={() => {
-              window.dispatchEvent(new CustomEvent("vial-clear-focused-key"));
-              discardPendingKeycapAudio();
-              prepareKeycapAudio();
-              if (deviceIndex === undefined) return;
-              if (connected && loadedDeviceIndex === deviceIndex) {
-                window.dispatchEvent(new Event("vial-reload-keymap"));
-              } else {
-                void openKeyboard(deviceIndex);
-              }
-            }}
             currentLayer={currentLayer}
             onAppRefresh={() => window.location.reload()}
             onRefreshLayer={() => {

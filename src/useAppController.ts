@@ -203,11 +203,6 @@ export function useAppController() {
   useEffect(() => {
     void updateDeviceList().then((devices) => {
       setDeviceList(devices);
-      if (devices[0]) {
-        setDeviceIndex(devices[0].index);
-        prepareKeycapAudio();
-        void openKeyboard(devices[0].index);
-      }
     });
     via.setOnLoading((isLoading: boolean) => {
       if (keyboardLoadedRef.current) return;

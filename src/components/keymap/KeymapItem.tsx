@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useKeySettingHintHoverHandlers } from "../useKeySettingHint";
 import { keycodeLegendLines, QmkKeycode } from "../keycodes/keycodeConverter";
 import { KEY_GAP, KeymapKeyProperties, WIDTH_1U } from "./keymapTypes";
@@ -9,7 +9,7 @@ import { KEY_GAP, KeymapKeyProperties, WIDTH_1U } from "./keymapTypes";
  * so a click picks only that half of the key instead of the whole keycode.
  */
 function LegendLine(props: {
-  content: string;
+  content: ReactNode;
   ariaLabel: string;
   title: string;
   isFocused?: boolean;
@@ -88,11 +88,19 @@ export function KeyLegend(props: {
   // which lets a modifier stay attached to whatever key is chosen afterwards. As long as no base
   // keycode is set (tap === 0) the line stays empty instead of showing a placeholder.
   if (holdLegend) {
+    const baseLegend = keycodeLegendLines(keycode);
     return (
       <div className="layer-tap-legend">
         <div className="layer-tap-hold hold-legend">{holdLegend}</div>
         <LegendLine
-          content={keycode.tap === 0 ? "" : keycode.label}
+          content={
+            keycode.tap === 0 ? "" : baseLegend.top ? (
+              <span className="key-legend-dual-line">
+                <span>{baseLegend.bottom}</span>
+                <span>{baseLegend.top}</span>
+              </span>
+            ) : baseLegend.bottom
+          }
           ariaLabel={`${holdLegend} base key`}
           title="Base keycode (basic keycodes only)"
           isFocused={props.isTapFocused}

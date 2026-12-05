@@ -175,7 +175,7 @@ function KeyListKey(props: {
       placement="top"
     >
       <div
-        className="keycatalog-key"
+        className={`keycatalog-key ${legend.top ? "keycatalog-key-dual-legend" : ""}`}
         style={{
           width:
             (WIDTH_1U - 3) * (props.widthMultiplier ?? 1) +

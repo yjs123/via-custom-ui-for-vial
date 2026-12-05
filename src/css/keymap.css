@@ -344,6 +344,15 @@
   color: #c3d0e0;
 }
 
+.keycatalog-key-dual-legend {
+  flex-direction: row-reverse;
+  gap: 3px;
+}
+
+.keycatalog-key-dual-legend > div {
+  white-space: nowrap;
+}
+
 .keycatalog-key:hover {
   background: linear-gradient(180deg, #243244 0%, #111827 100%);
 }

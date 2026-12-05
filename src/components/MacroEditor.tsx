@@ -151,33 +151,54 @@ function MacroEntry(props: {
   const [focusedAction, setFocusedAction] = useState<number | null>(null);
   const [recording, setRecording] = useState(false);
   const heldKeys = useRef(new Map<string, number>());
-  const lastRecordedAt = useRef<number | null>(null);
+  const recordedEvents = useRef<{ code: string; keycode: number; pressed: boolean; at: number }[]>([]);
 
-  const appendRecordedKey = (action: number[]) => {
-    const now = performance.now();
-    const previous = lastRecordedAt.current;
-    lastRecordedAt.current = now;
-    setActions((current) => {
-      const next = [...current];
-      if (previous !== null) {
-        let delay = Math.round(now - previous);
+  const buildRecordedActions = (events: typeof recordedEvents.current) => {
+    const tapPresses = new Set<number>();
+    const tapReleases = new Set<number>();
+    const pressedKeys = new Map<string, { index: number; at: number }>();
+
+    events.forEach((event, index) => {
+      if (event.pressed) {
+        pressedKeys.set(event.code, { index, at: event.at });
+        return;
+      }
+      const press = pressedKeys.get(event.code);
+      if (press && event.at - press.at < 300) {
+        tapPresses.add(press.index);
+        tapReleases.add(index);
+      }
+      pressedKeys.delete(event.code);
+    });
+
+    const next: number[][] = [];
+    let previousAt: number | null = null;
+    events.forEach((event, index) => {
+      if (tapReleases.has(index)) return;
+
+      if (previousAt !== null) {
+        let delay = Math.max(0, Math.round(event.at - previousAt));
         while (delay > 0) {
           const chunk = Math.min(delay, 64769);
           next.push([1, 4, chunk]);
           delay -= chunk;
         }
       }
-      next.push(action);
-      return next;
+      next.push([1, event.pressed ? (tapPresses.has(index) ? 1 : 2) : 3, event.keycode]);
+      previousAt = event.at;
     });
+    return next;
   };
 
   const stopRecording = () => {
-    const releases = [...heldKeys.current.entries()].map(([, keycode]) => [1, 3, keycode]);
+    const releaseAt = performance.now();
+    const releases = [...heldKeys.current.entries()];
+    releases.forEach(([code, keycode]) => {
+      recordedEvents.current.push({ code, keycode, pressed: false, at: releaseAt });
+    });
     heldKeys.current.clear();
-    lastRecordedAt.current = null;
     setRecording(false);
-    if (releases.length) setActions((current) => [...current, ...releases]);
+    if (releases.length) setActions(buildRecordedActions(recordedEvents.current));
   };
 
   useEffect(() => {
@@ -217,14 +238,16 @@ function MacroEntry(props: {
       event.preventDefault();
       if (event.repeat || heldKeys.current.has(event.code)) return;
       heldKeys.current.set(event.code, keycode);
-      appendRecordedKey([1, 2, keycode]);
+      recordedEvents.current.push({ code: event.code, keycode, pressed: true, at: performance.now() });
+      setActions(buildRecordedActions(recordedEvents.current));
     };
     const onKeyUp = (event: KeyboardEvent) => {
       const keycode = heldKeys.current.get(event.code);
       if (keycode === undefined) return;
       event.preventDefault();
       heldKeys.current.delete(event.code);
-      appendRecordedKey([1, 3, keycode]);
+      recordedEvents.current.push({ code: event.code, keycode, pressed: false, at: performance.now() });
+      setActions(buildRecordedActions(recordedEvents.current));
     };
     const onWindowBlur = () => stopRecording();
 
@@ -288,7 +311,7 @@ function MacroEntry(props: {
               stopRecording();
             } else {
               heldKeys.current.clear();
-              lastRecordedAt.current = null;
+              recordedEvents.current = [];
               setRecording(true);
             }
           }}

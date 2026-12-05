@@ -134,7 +134,8 @@ export function useAppController() {
 
     const devices = await updateDeviceList();
     setDeviceList(devices);
-    setDeviceIndex(devices.find((device) => device.opened)?.index);
+    const openedDeviceIndex = devices.find((device) => device.opened)?.index ?? index;
+    setDeviceIndex(openedDeviceIndex);
 
     try {
       const version = await via.GetProtocolVersion();
@@ -188,9 +189,11 @@ export function useAppController() {
     await getCustomValues(ids);
     keyboardLoadedRef.current = true;
     setConnected(true);
-    setLoadedDeviceIndex(index);
+    setLoadedDeviceIndex(openedDeviceIndex);
     setLoading(false);
   };
+
+  const openKeyboardOnMount = useRef(openKeyboard);
 
   useEffect(() => {
     const updateShortcutHelp = (event: Event) => {
@@ -203,6 +206,11 @@ export function useAppController() {
   useEffect(() => {
     void updateDeviceList().then((devices) => {
       setDeviceList(devices);
+      if (devices.length === 1) {
+        setDeviceIndex(devices[0].index);
+        prepareKeycapAudio();
+        void openKeyboardOnMount.current(devices[0].index);
+      }
     });
     via.setOnLoading((isLoading: boolean) => {
       if (keyboardLoadedRef.current) return;

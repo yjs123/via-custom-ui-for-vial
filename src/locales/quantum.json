@@ -225,7 +225,7 @@
     "toolbar": {
       "load": "加载",
       "connectKeyboard": "连接键盘",
-      "refreshApp": "刷新应用",
+      "reconnectKeyboard": "重新连接键盘",
       "currentLayer": "当前层",
       "refreshCurrentLayer": "刷新当前层",
       "styleDefault": "默认",
@@ -486,7 +486,7 @@
     "toolbar": {
       "load": "Load",
       "connectKeyboard": "Connect keyboard",
-      "refreshApp": "Refresh app",
+      "reconnectKeyboard": "Reconnect keyboard",
       "currentLayer": "Current Layer",
       "refreshCurrentLayer": "Refresh current layer",
       "styleDefault": "Default",

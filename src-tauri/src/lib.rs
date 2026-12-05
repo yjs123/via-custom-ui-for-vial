@@ -49,6 +49,7 @@ struct ActiveHidDevice {
 struct HidDeviceState {
     active: Mutex<HashMap<String, ActiveHidDevice>>,
     device_list: Mutex<Vec<String>>,
+    current_device_path: Mutex<Option<String>>,
 }
 
 #[cfg(target_os = "windows")]
@@ -272,6 +273,7 @@ fn hid_get_devices(state: tauri::State<'_, HidDeviceState>) -> Vec<HidDeviceList
     println!("get_devices()");
     let hidapi = new_hidapi();
     let devs: Vec<_> = hidapi.device_list().collect();
+    let current_device_path = state.current_device_path.lock().unwrap().clone();
     for device in &devs {
         println!(
             "HID device: name={:?}, path={:?}, usage_page=0x{:04x}, usage=0x{:04x}",
@@ -287,11 +289,7 @@ fn hid_get_devices(state: tauri::State<'_, HidDeviceState>) -> Vec<HidDeviceList
             name: d.product_string().unwrap_or("").to_string(),
             vid: d.vendor_id(),
             pid: d.product_id(),
-            opened: state
-                .active
-                .lock()
-                .unwrap()
-                .contains_key(&d.path().to_str().unwrap_or("").to_string()),
+            opened: current_device_path.as_deref() == Some(d.path().to_str().unwrap_or("")),
             usage: [d.usage()],
             usage_page: [d.usage_page()],
         })
@@ -335,6 +333,7 @@ fn hid_open_device(
             .load(std::sync::atomic::Ordering::SeqCst)
         {
             println!("{} is already opened", path);
+            *state.current_device_path.lock().unwrap() = Some(path.clone());
             let report_id = get_report_id(&active_hid.device);
             return Ok(HidDeviceId {
                 path: path.clone(),
@@ -352,6 +351,8 @@ fn hid_open_device(
         Err(e) => Err(format!("{:?}", e)),
         Ok(dev) => {
             let report_id = get_report_id(&dev);
+            *state.current_device_path.lock().unwrap() =
+                Some(path.to_str().unwrap_or("").to_string());
             state.active.lock().unwrap().insert(
                 path.to_str().unwrap().to_string(),
                 ActiveHidDevice {
@@ -478,6 +479,7 @@ pub fn run() {
         .manage(HidDeviceState {
             active: Mutex::new(HashMap::new()),
             device_list: Mutex::new(Vec::<String>::new()),
+            current_device_path: Mutex::new(None),
         })
         .invoke_handler(tauri::generate_handler![
             hid_get_devices,

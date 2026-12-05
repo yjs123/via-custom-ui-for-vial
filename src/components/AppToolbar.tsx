@@ -52,12 +52,12 @@ type AppToolbarProps = {
   deviceIndex: number | undefined;
   deviceList: Array<{ index: number; name: string; connection: "usb" | "ble" }>;
   onDeviceChange: (index: number | undefined) => void;
-  onDeviceDiscover: () => Promise<void>;
+  onDeviceDiscover: () => Promise<boolean>;
   onDeviceSelectorOpen: () => Promise<void>;
   loading: boolean;
   connected: boolean;
   loadedDeviceIndex: number | undefined;
-  onAppRefresh: () => void;
+  onReconnectKeyboard: () => void;
   currentLayer: number | null;
   onRefreshLayer: () => void;
   shortcutHelpAnchor: HTMLElement | null;
@@ -117,13 +117,9 @@ export function AppToolbar(props: AppToolbarProps) {
 
   const discoverKeyboards = async () => {
     try {
-      await props.onDeviceDiscover();
-      setDeviceSelectorOpen(true);
+      const shouldShowDeviceList = await props.onDeviceDiscover();
+      setDeviceSelectorOpen(shouldShowDeviceList);
     } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") {
-        setDeviceSelectorOpen(true);
-        return;
-      }
       console.error("Failed to discover keyboards:", error);
     }
   };
@@ -183,16 +179,19 @@ export function AppToolbar(props: AppToolbarProps) {
           open={deviceSelectorOpen}
           onClose={() => setDeviceSelectorOpen(false)}
         />
-        <Tooltip title={t.refreshApp}>
-          <IconButton
-            className="vial-action-button"
-            size="small"
-            aria-label={t.refreshApp}
-            onClick={props.onAppRefresh}
-            sx={{ ml: 0.5, p: 0.5 }}
-          >
-            <RefreshIcon sx={{ fontSize: 18 }} />
-          </IconButton>
+        <Tooltip title={t.reconnectKeyboard}>
+          <span>
+            <IconButton
+              className="vial-action-button"
+              size="small"
+              aria-label={t.reconnectKeyboard}
+              disabled={!props.connected || props.loadedDeviceIndex === undefined || props.loading}
+              onClick={props.onReconnectKeyboard}
+              sx={{ ml: 0.5, p: 0.5 }}
+            >
+              <RefreshIcon sx={{ fontSize: 18 }} />
+            </IconButton>
+          </span>
         </Tooltip>
         {isSlaveDevice && (
           <Typography

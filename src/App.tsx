@@ -109,14 +109,26 @@ function App() {
               }
             }}
             onDeviceDiscover={async () => {
-              if (!isTauri && navigator.hid) {
-                await navigator.hid.requestDevice({
-                  filters: [{ usagePage: 0xff60, usage: 0x61 }],
-                });
+              let devices = await updateDeviceList();
+              if (!isTauri && navigator.hid && devices.length === 0) {
+                try {
+                  const selectedDevices = await navigator.hid.requestDevice({
+                    filters: [{ usagePage: 0xff60, usage: 0x61 }],
+                  });
+                  if (selectedDevices.length === 0) return false;
+                } catch (error) {
+                  if (error instanceof DOMException && error.name === "AbortError") return false;
+                  throw error;
+                }
+                devices = await updateDeviceList();
               }
-              const devices = await updateDeviceList();
               setDeviceList(devices);
-              setDeviceIndex(undefined);
+              if (devices.length === 1) {
+                setDeviceIndex(devices[0].index);
+                await openKeyboard(devices[0].index);
+                return false;
+              }
+              return devices.length > 1;
             }}
             onDeviceSelectorOpen={async () => {
               const devices = await updateDeviceList();
@@ -126,7 +138,9 @@ function App() {
             connected={connected}
             loadedDeviceIndex={loadedDeviceIndex}
             currentLayer={currentLayer}
-            onAppRefresh={() => window.location.reload()}
+            onReconnectKeyboard={() => {
+              if (loadedDeviceIndex !== undefined) void openKeyboard(loadedDeviceIndex);
+            }}
             onRefreshLayer={() => {
               void via
                 .GetCurrentLayer()

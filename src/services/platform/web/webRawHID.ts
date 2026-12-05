@@ -12,6 +12,24 @@ class WebRawHID implements WebUsbComInterface {
     return this.port?.opened ?? false;
   }
 
+  private async getSortedDevices() {
+    const devices = (await navigator.hid.getDevices()).filter((device) =>
+      device.collections.some(
+        (collection) => collection.usagePage === 0xff60 && collection.usage === 0x61,
+      ),
+    );
+    const sortKey = (device: HIDDevice) =>
+      [
+        device.vendorId,
+        device.productId,
+        device.productName,
+        (device as HIDDevice & { serialNumber?: string }).serialNumber ?? "",
+      ].join("\u0000");
+    return devices.sort((left, right) => {
+      return sortKey(left).localeCompare(sortKey(right));
+    });
+  }
+
   constructor() {
     navigator.hid.addEventListener("disconnect", this.closeCallback.bind(this));
   }
@@ -43,7 +61,7 @@ class WebRawHID implements WebUsbComInterface {
       usagePage: number[];
     }[]
   > {
-    const devices = await navigator.hid.getDevices();
+    const devices = await this.getSortedDevices();
     return devices.map((d) => {
           const isFF60 = d.collections.some(
             (c) => c.usagePage === 0xFF60
@@ -64,7 +82,7 @@ class WebRawHID implements WebUsbComInterface {
   }
 
   async open(deviceIndex: number, onConnect: () => void | null, param: HIDDeviceFilter[]) {
-    const devices = await navigator.hid.getDevices();
+    const devices = await this.getSortedDevices();
     this.port =
       devices[deviceIndex] ??
       (

@@ -137,15 +137,18 @@ function MacroEntry(props: {
   const buildRecordedActions = (events: typeof recordedEvents.current) => {
     const tapPresses = new Set<number>();
     const tapReleases = new Set<number>();
-    const pressedKeys = new Map<string, { index: number; at: number }>();
+    const pressedKeys = new Map<string, { index: number; at: number; interruptedByOtherPress: boolean }>();
 
     events.forEach((event, index) => {
       if (event.pressed) {
-        pressedKeys.set(event.code, { index, at: event.at });
+        pressedKeys.forEach((press) => {
+          press.interruptedByOtherPress = true;
+        });
+        pressedKeys.set(event.code, { index, at: event.at, interruptedByOtherPress: false });
         return;
       }
       const press = pressedKeys.get(event.code);
-      if (press && event.at - press.at < 300) {
+      if (press && !press.interruptedByOtherPress && event.at - press.at < 300) {
         tapPresses.add(press.index);
         tapReleases.add(index);
       }

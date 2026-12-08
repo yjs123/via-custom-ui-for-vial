@@ -10,6 +10,7 @@ import {
   QuantumTemplateKeycap,
 } from "./keycodes/keycodeConverter";
 import { FocusedKeyContext } from "./KeymapEditor";
+import { PlatformModifierLegend } from "./PlatformModifierLegend";
 import { KeySettingHint } from "./KeySettingHint";
 import {
   KeySettingHintAreaContext,
@@ -221,9 +222,9 @@ function KeyListKey(props: {
           }
         }}
       >
-        <div>{legend.top}</div>
+        <div><PlatformModifierLegend label={legend.top} /></div>
         <div>
-          {legend.bottom}
+          <PlatformModifierLegend label={legend.bottom} />
           {props.showEditIndicator && (
             <EditOutlinedIcon
               onClick={(event) => {

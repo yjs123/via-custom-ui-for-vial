@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useKeySettingHintHoverHandlers } from "../useKeySettingHint";
+import { PlatformModifierLegend } from "../PlatformModifierLegend";
 import { keycodeLegendLines, QmkKeycode } from "../keycodes/keycodeConverter";
 import { KEY_GAP, KeymapKeyProperties, WIDTH_1U } from "./keymapTypes";
 
@@ -60,7 +61,7 @@ export function KeyLegend(props: {
     return (
       <div className="layer-tap-legend">
         <div className="layer-tap-hold hold-legend">OSM</div>
-        <div className="layer-tap-tap main-legend">{keycode.label}</div>
+        <div className="layer-tap-tap main-legend"><PlatformModifierLegend label={keycode.label} /></div>
       </div>
     );
   }
@@ -88,7 +89,7 @@ export function KeyLegend(props: {
     const baseLegend = keycodeLegendLines(keycode);
     return (
       <div className="layer-tap-legend">
-        <div className="layer-tap-hold hold-legend">{holdLegend}</div>
+        <div className="layer-tap-hold hold-legend"><PlatformModifierLegend label={holdLegend} /></div>
         <LegendLine
           content={
             keycode.tap === 0 ? "" : baseLegend.top ? (
@@ -108,7 +109,7 @@ export function KeyLegend(props: {
 
   return (
     <div className={`key-legend-centered ${keycode.label === "▽" ? "key-legend-symbol" : ""}`}>
-      {keycode.label}
+      <PlatformModifierLegend label={keycode.label} />
     </div>
   );
 }

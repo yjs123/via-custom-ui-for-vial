@@ -40,6 +40,32 @@
   color: #a8bad1;
 }
 
+.platform-modifier-logo,
+.platform-modifier-symbol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+
+.platform-modifier-logo {
+  width: 15px;
+  height: 15px;
+  color: #0078d4;
+}
+
+.platform-modifier-logo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
+.platform-modifier-symbol {
+  font-size: 1.25em;
+  line-height: 1;
+}
+
 .keymap-key .layer-tap-legend {
   width: 100%;
   height: 100%;

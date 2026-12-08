@@ -20,7 +20,6 @@ function WindowsLogo(props: { side: string }) {
       className="platform-modifier-logo"
       role="img"
       aria-label={`${props.side} Windows key`}
-      title={`${props.side} Windows key`}
     >
       <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
         <path d="M1 2.2 7.2 1.3v6H1V2.2Zm7.2-1L15 0v7.3H8.2v-6Zm-7.2 7H7.2v6L1 13.3V8.2Zm7.2 0H15v7.3l-6.8-1v-6.3Z" />
@@ -66,7 +65,7 @@ export function PlatformModifierLegend(props: { label: string }) {
     if (modifierKind) {
       const accessibleName = `${side} ${nameByKind[modifierKind]}`;
       return (
-        <span className="platform-modifier-symbol" role="img" aria-label={accessibleName} title={accessibleName}>
+        <span className="platform-modifier-symbol" role="img" aria-label={accessibleName}>
           {symbolByKind[modifierKind]}
         </span>
       );

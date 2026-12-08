@@ -51,6 +51,8 @@ export function describeKeycode(
   converter: KeycodeConverter,
   language: UiLanguage = "zh",
 ): string | undefined {
+  const modifierDescription = describeBasicModifier(keycode.key, language);
+  if (modifierDescription) return modifierDescription;
   if (language !== "zh") {
     const rangeDescription = describeLocalizedRange(keycode, converter, language);
     if (rangeDescription) return rangeDescription;
@@ -70,6 +72,35 @@ export function describeKeycode(
     describeFamily(keycode.key) ??
     describeCustom(keycode, converter)
   );
+}
+
+function describeBasicModifier(name: string, language: UiLanguage): string | undefined {
+  const match = /^KC_(LEFT|RIGHT)_(CTRL|SHIFT|ALT|GUI)$/.exec(name);
+  if (!match) return undefined;
+
+  const side = {
+    zh: { LEFT: "左", RIGHT: "右" },
+    en: { LEFT: "Left", RIGHT: "Right" },
+    ja: { LEFT: "左", RIGHT: "右" },
+    it: { LEFT: "Sinistro", RIGHT: "Destro" },
+    es: { LEFT: "Izquierdo", RIGHT: "Derecho" },
+    de: { LEFT: "Links", RIGHT: "Rechts" },
+  }[language][match[1] as "LEFT" | "RIGHT"];
+  const keys: Record<string, [string, string]> = {
+    CTRL: ["Ctrl", "Control"],
+    SHIFT: ["Shift", "Shift"],
+    ALT: ["Alt", "Option (⌥)"],
+    GUI: ["Win", "Command (⌘)"],
+  };
+  const [windowsKey, macKey] = keys[match[2]];
+  return {
+    zh: `${side}侧修饰键，可与其他按键组合使用。Windows：按下时输出 ${windowsKey} 键；macOS：按下时输出 ${macKey} 键。`,
+    en: `${side} modifier key, used with other keys. Windows: sends ${windowsKey}; macOS: sends ${macKey}.`,
+    ja: `${side}側の修飾キー。他のキーと組み合わせて使います。Windows：${windowsKey}、macOS：${macKey}を出力します。`,
+    it: `Tasto modificatore ${side}, da usare con altri tasti. Windows: invia ${windowsKey}; macOS: invia ${macKey}.`,
+    es: `Tecla modificadora ${side}, para usar con otras teclas. Windows: envía ${windowsKey}; macOS: envía ${macKey}.`,
+    de: `${side}e Modifikatortaste zur Kombination mit anderen Tasten. Windows: sendet ${windowsKey}; macOS: sendet ${macKey}.`,
+  }[language];
 }
 
 function describeLocalizedFamily(name: string, language: UiLanguage): string | undefined {

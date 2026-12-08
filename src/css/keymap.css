@@ -305,7 +305,8 @@
 }
 
 .key-set-hint {
-  width: 340px;
+  width: min(340px, calc(100vw - 24px));
+  box-sizing: border-box;
   border: solid;
   border-width: 1px;
   border-radius: 8px;
@@ -344,6 +345,12 @@
   color: #c3d0e0;
 }
 
+.keycatalog-key > div {
+  max-width: 100%;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
 .keycatalog-key-dual-legend {
   flex-direction: row-reverse;
   gap: 3px;
@@ -351,6 +358,17 @@
 
 .keycatalog-key-dual-legend > div {
   white-space: nowrap;
+}
+
+.keycatalog-key-modifier-template {
+  flex-direction: column;
+  gap: 1px;
+}
+
+.keycatalog-key-stacked-legend {
+  flex-direction: column;
+  gap: 1px;
+  font-size: 10px;
 }
 
 .keycatalog-key:hover {

@@ -1,4 +1,4 @@
-import { Box, Tab, Tabs, Tooltip } from "@mui/material";
+import { Box, Tab, Tabs } from "@mui/material";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import { Fragment, useContext, useState } from "react";
 import { match, P } from "ts-pattern";
@@ -155,7 +155,6 @@ function KeyListKey(props: {
   onEditClick?: () => void;
 }) {
   const [isDragging, setIsDragging] = useState(false);
-  const [showToolTip, setShowToolTip] = useState(false);
 
   const focusContext = useContext(FocusedKeyContext);
   const hintAreaId = useContext(KeySettingHintAreaContext);
@@ -163,25 +162,15 @@ function KeyListKey(props: {
   const legend = keycodeLegendLines(props.keycode);
 
   return (
-    <Tooltip
-      open={showToolTip}
-      onOpen={() => {
-        setShowToolTip(true);
-      }}
-      onClose={() => {
-        setShowToolTip(false);
-      }}
-      title={`${props.keycode.key}(${"0x" + props.keycode.value.toString(16).toUpperCase().padStart(2, "0")})`}
-      placement="top"
-    >
       <div
-        className={`keycatalog-key ${legend.top ? "keycatalog-key-dual-legend" : ""}`}
+        className={`keycatalog-key ${legend.top ? "keycatalog-key-dual-legend" : ""} ${legend.bottom === "(kc)" ? "keycatalog-key-modifier-template" : legend.top && legend.top.length + legend.bottom.length >= 6 ? "keycatalog-key-stacked-legend" : ""}`}
         style={{
           width:
             (WIDTH_1U - 3) * (props.widthMultiplier ?? 1) +
             5 * ((props.widthMultiplier ?? 1) - 1),
           height: WIDTH_1U - 3,
           marginRight: props.marginRight,
+          fontSize: legend.bottom === "(kc)" && legend.top.length > 5 ? "10px" : undefined,
           animationDelay: props.animationDelay !== undefined ? `${props.animationDelay}ms` : undefined,
         }}
         draggable={props.draggable}
@@ -191,7 +180,7 @@ function KeyListKey(props: {
             setIsDragging(true);
           }
         }}
-        onDragEnd={(_event) => {
+        onDragEnd={() => {
           if (props.draggable) {
             setIsDragging(false);
           }
@@ -218,19 +207,16 @@ function KeyListKey(props: {
           if (hintAreaId) keySettingHintHover(hintAreaId, props.keycode, event.currentTarget);
         }}
         onMouseLeave={() => {
-          setShowToolTip(false);
           if (hintAreaId) keySettingHintHover(hintAreaId, props.keycode, null);
         }}
         onClick={() => {
           if (props.editOnClick && props.onClick) {
-            setShowToolTip(false);
             props.onClick();
           } else if (focusContext.focusedKey && focusContext.onKeycodeChange) {
             focusContext.onKeycodeChange(focusContext.focusedKey, props.keycode);
           } else if (props.onKeycodeSelect) {
             props.onKeycodeSelect(props.keycode);
           } else if (props.onClick) {
-            setShowToolTip(false);
             props.onClick?.();
           }
         }}
@@ -249,7 +235,6 @@ function KeyListKey(props: {
           )}
         </div>
       </div>
-    </Tooltip>
   );
 }
 
@@ -569,7 +554,6 @@ export function KeycodeCatalog(props: {
   onOverrideSelect?: (index: number) => void;
 }) {
   const [tabValue, setTabValue] = useState(0);
-  // Hover a keycode in the list and hold Ctrl to see what that keycode does.
   const { hintTarget, closeHint, hintAreaId } = useKeySettingHint();
   const contentTabs: KeycodeCatalogTab[] =
     props.tab ??

@@ -11,7 +11,6 @@ import { KEY_GAP, KeymapKeyProperties, WIDTH_1U } from "./keymapTypes";
 function LegendLine(props: {
   content: ReactNode;
   ariaLabel: string;
-  title: string;
   isFocused?: boolean;
   onTapClick?: (target: HTMLElement, ctrlKey: boolean) => void;
 }) {
@@ -25,7 +24,6 @@ function LegendLine(props: {
       className="layer-tap-tap main-legend"
       aria-label={props.ariaLabel}
       aria-pressed={props.isFocused ?? false}
-      title={props.title}
       onClick={(event) => {
         event.stopPropagation();
         props.onTapClick?.(event.currentTarget, event.ctrlKey);
@@ -49,7 +47,6 @@ export function KeyLegend(props: {
         <LegendLine
           content={keycode.tap === 0 ? "" : keycode.label}
           ariaLabel={`LT ${keycode.hold & 0xf} tap key`}
-          title="Tap key (basic keycodes only)"
           isFocused={props.isTapFocused}
           onTapClick={props.onTapClick}
         />
@@ -102,7 +99,6 @@ export function KeyLegend(props: {
             ) : baseLegend.bottom
           }
           ariaLabel={`${holdLegend} base key`}
-          title="Base keycode (basic keycodes only)"
           isFocused={props.isTapFocused}
           onTapClick={props.onTapClick}
         />
@@ -215,7 +211,6 @@ export function KeymapKey(props: KeymapKeyProperties & {
         setIsDragOver(false);
       }}
       onClick={(event) => props.onClick?.(event.currentTarget, event.ctrlKey)}
-      title={props.shortcut}
     >
       <KeyLegend
         keycode={props.keycode}

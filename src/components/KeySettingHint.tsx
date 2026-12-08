@@ -1,12 +1,12 @@
 import { Box, ClickAwayListener, Popper, Typography } from "@mui/material";
 import { useContext } from "react";
-import { getKeySettingHint, getStackedHint, KeySettingHintType } from "../locales/keySettingHints";
+import { getKeySettingHint, KeySettingHintType } from "../locales/keySettingHints";
 import { UiLanguageContext } from "../locales/UiLanguageContext";
 import { describeKeycode } from "./keycodeDescription";
 import { KeycodeConverter, QmkKeycode } from "./keycodes/keycodeConverter";
 
 /**
- * Hint shown when a key is picked with Ctrl. It explains how to set keys in the current view
+ * Hint shown when a key is hovered. It explains how to set keys in the current view
  * (keymap, combos, tap dance, key override, alt repeat key) instead of opening the key editor
  * popup: keycodes are chosen from the catalog below, stacked keys can be edited line by line, and
  * keycodes can be dragged onto a key.
@@ -38,9 +38,6 @@ export function KeySettingHint(props: {
   const description =
     describeKeycode(props.keycode, props.keycodeconverter, language) ??
     fallback?.replace(/\{label\}/g, currentLabel || props.keycode.key);
-  const holdLegend =
-    props.keycode.modNameLabel ?? props.keycode.modLabel ?? props.keycode.holdLabel;
-
   return (
     <ClickAwayListener
       mouseEvent="onMouseUp"
@@ -55,7 +52,7 @@ export function KeySettingHint(props: {
         anchorEl={props.anchor}
         placement="auto-start"
         disablePortal={false}
-        sx={{ zIndex: (theme) => theme.zIndex.modal + 1 }}
+        sx={{ zIndex: (theme) => theme.zIndex.modal + 1, pointerEvents: "none" }}
         modifiers={[
           {
             name: "preventOverflow",
@@ -81,11 +78,6 @@ export function KeySettingHint(props: {
             >
               {language === "zh" ? "功能：" : language === "ja" ? "機能：" : language === "it" ? "Funzione: " : language === "es" ? "Función: " : language === "de" ? "Funktion: " : "Function: "}
               {description}
-            </Typography>
-          )}
-          {holdLegend && (
-            <Typography component="div" sx={{ fontSize: "0.78rem", lineHeight: 1.6, mb: 0.5 }}>
-              {getStackedHint(language).replace("{hold}", holdLegend)}
             </Typography>
           )}
           {hint.steps.map((step) => (

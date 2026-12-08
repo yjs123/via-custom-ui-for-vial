@@ -124,6 +124,13 @@ function describeCustom(keycode: QmkKeycode, converter: KeycodeConverter) {
   return described(keycodeDescriptions.functions.custom, { label });
 }
 
+function describeModifiers(modifierBits: number): string {
+  return ["Ctrl", "Shift", "Alt", "GUI"]
+    .filter((_, index) => modifierBits & (1 << index))
+    .map((name) => modifierBits & 0x10 ? `右${name}` : name)
+    .join("+");
+}
+
 /** Describes the layer / tap-hold / modifier keycodes by their QMK keycode range. */
 function describeRange(keycode: QmkKeycode, converter: KeycodeConverter): string | undefined {
   const range = converter.getKeycodeRange();
@@ -137,23 +144,30 @@ function describeRange(keycode: QmkKeycode, converter: KeycodeConverter): string
     keycode.tap === 0 || keycode.label === ""
       ? keycodeDescriptions.labels.emptyBase
       : keycode.label;
-  const mod = keycode.modNameLabel ?? keycode.modLabel ?? modStringName((value >> 8) & 0x1f);
+  const mod = describeModifiers((value >> 8) & 0x1f);
+  const isTemplate = keycode.tap === 0;
 
   return described(
     match(value)
       .with(0, () => functions.KC_NO)
       .with(1, () => functions.KC_TRNS)
       .with(P.number.between(range.QK_MODS.start, range.QK_MODS.end), () =>
-        filled(functions.MODS, { mod, base }),
+        isTemplate
+          ? `${mod}+（kc）组合键，kc 是可指定的按键。例如 ${mod}+1。`
+          : `${mod}+${base} 组合键。`,
       )
       .with(P.number.between(range.QK_MOD_TAP.start, range.QK_MOD_TAP.end), () =>
-        filled(functions.MOD_TAP, { mod, base }),
+        isTemplate
+          ? `长按是 ${mod}，轻按是指定的按键（kc）。例如指定 A 后，轻按输入 A。`
+          : filled(functions.MOD_TAP, { mod, base }),
       )
       .with(P.number.between(range.QK_LAYER_TAP.start, range.QK_LAYER_TAP.end), () =>
-        filled(functions.LT, { layer: keycode.hold === undefined ? 0 : keycode.hold & 0xf, base }),
+        isTemplate
+          ? `按住切换到第 ${(value >> 8) & 0xf} 层，轻按输入指定的按键（kc）。`
+          : filled(functions.LT, { layer: (value >> 8) & 0xf, base }),
       )
       .with(P.number.between(range.QK_LAYER_MOD.start, range.QK_LAYER_MOD.end), () =>
-        filled(functions.LM, { layer: (value >> 5) & 0xf, mod: modStringName(value & 0x1f) }),
+        filled(functions.LM, { layer: (value >> 5) & 0xf, mod: describeModifiers(value & 0x1f) }),
       )
       .with(P.number.between(range.QK_TO.start, range.QK_TO.end), () =>
         filled(functions.TO, { layer }),
@@ -174,7 +188,7 @@ function describeRange(keycode: QmkKeycode, converter: KeycodeConverter): string
         filled(functions.TT, { layer }),
       )
       .with(P.number.between(range.QK_ONE_SHOT_MOD.start, range.QK_ONE_SHOT_MOD.end), () =>
-        filled(functions.OSM, { mod: modStringName(value & 0x1f) }),
+        filled(functions.OSM, { mod: describeModifiers(value & 0x1f) }),
       )
       .with(P.number.between(range.QK_TAP_DANCE.start, range.QK_TAP_DANCE.end), () =>
         filled(functions.TD, { index: value - range.QK_TAP_DANCE.start }),

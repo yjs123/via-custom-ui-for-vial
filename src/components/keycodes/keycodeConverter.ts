@@ -432,7 +432,7 @@ export class KeycodeConverter {
             value: parseInt(k[0]),
             ...k[1],
             shiftedLabel: shiftedLabel,
-            label: macroName || langLabel || k[1].label || k[1].aliases?.[0] || k[1].key,
+            label: value === 0 ? "" : macroName || langLabel || k[1].label || k[1].aliases?.[0] || k[1].key,
           };
         }
       });

@@ -144,6 +144,7 @@ export function AppToolbar(props: AppToolbarProps) {
         sx={{
           display: "flex",
           alignItems: "center",
+          gap: 1,
           flex: "1 1 auto",
           minWidth: 0,
           maxWidth: 560,
@@ -187,7 +188,7 @@ export function AppToolbar(props: AppToolbarProps) {
               aria-label={t.reconnectKeyboard}
               disabled={!props.connected || props.loadedDeviceIndex === undefined || props.loading}
               onClick={props.onReconnectKeyboard}
-              sx={{ ml: 0.5, p: 0.5 }}
+              sx={{ p: 0.5 }}
             >
               <RefreshIcon sx={{ fontSize: 18 }} />
             </IconButton>
@@ -201,7 +202,6 @@ export function AppToolbar(props: AppToolbarProps) {
               display: "inline-flex",
               alignItems: "center",
               gap: 0.5,
-              ml: 1,
               px: 1,
               py: 0.25,
               borderRadius: 1.5,
@@ -224,7 +224,6 @@ export function AppToolbar(props: AppToolbarProps) {
               display: "inline-flex",
               alignItems: "center",
               gap: 0.75,
-              ml: 1,
               minWidth: 0,
               overflow: "hidden",
               fontSize: "11px",

@@ -4,6 +4,7 @@ import { DynamicEntryCount, ViaKeyboard } from "../services/vialKeyboad";
 import { playKeycapLandingSound } from "./keycapAudio";
 import { DefaultQmkKeycode, KeycodeConverter } from "./keycodes/keycodeConverter";
 import { convertToKeymapKeys } from "./keymap/keymapLogic";
+import { KeyLegend } from "./keymap/KeymapItem";
 import { KEY_GAP, KeymapKeyProperties, KeymapProperties, WIDTH_1U } from "./keymap/keymapTypes";
 
 export function MatrixTester(props: {
@@ -212,7 +213,7 @@ export function MatrixTester(props: {
 
   const totalKeys = keys.length;
   const testedCount = keys.filter((k) => {
-    const keyId = `${k.matrix[0]},${k.matrix[1]}`;
+    const keyId = `${k.isEncoder ? "e" : ""}${k.matrix[0]},${k.matrix[1]}`;
     return testedMatrixKeys.has(keyId);
   }).length;
 
@@ -305,7 +306,7 @@ export function MatrixTester(props: {
           }}
         >
           {keys.map((p, idx) => {
-            const keyId = `${p.matrix[0]},${p.matrix[1]}`;
+            const keyId = `${p.isEncoder ? "e" : ""}${p.matrix[0]},${p.matrix[1]}`;
             const isActive = activeMatrixKeys.has(keyId);
             const isTested = testedMatrixKeys.has(keyId);
 
@@ -376,6 +377,7 @@ export function MatrixTester(props: {
             return (
               <div
                 key={idx}
+                className="matrix-tester-key"
                 style={style}
                 title={`Row: ${p.matrix[0]}, Col: ${p.matrix[1]}${labelText ? ` (${labelText})` : ""}`}
               >
@@ -384,18 +386,7 @@ export function MatrixTester(props: {
                     {p.matrix[1] === 0 ? "⌄" : "⌃"}
                   </span>
                 ) : (
-                  <span
-                    style={{
-                      maxWidth: "92%",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                      textAlign: "center",
-                      lineHeight: 1.1,
-                    }}
-                  >
-                    {labelText}
-                  </span>
+                  <KeyLegend keycode={p.keycode} />
                 )}
               </div>
             );

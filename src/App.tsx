@@ -8,7 +8,6 @@ import {
 import { match, P } from "ts-pattern";
 import { useEffect, useState } from "react";
 import { AppToolbar, KeymapStyle } from "./components/AppToolbar";
-import { WelcomeScreen } from "./components/WelcomeScreen";
 import { quantumTranslations } from "./locales/translations";
 import { UiLanguageContext } from "./locales/UiLanguageContext";
 import { QuantumSettingsEditor } from "./components/QuantumSettingsEditor";
@@ -19,7 +18,6 @@ import { isTauri, useAppController, via } from "./useAppController";
 function App() {
   const [keymapStyle, setKeymapStyle] = useState<KeymapStyle>("classic");
   const [lightTheme, setLightTheme] = useState(true);
-  const [showWelcome, setShowWelcome] = useState(true);
 
   useEffect(() => {
     document.body.classList.toggle("theme-light", lightTheme);
@@ -81,57 +79,9 @@ function App() {
 
   const isSlaveDevice = isSlaveDeviceType(vialJson?.deviceType);
 
-  const changeLanguage = (selectedLanguage: string) => {
-    setKeymapLanguage(selectedLanguage);
-    setUiLanguage(
-      selectedLanguage === "zh" || selectedLanguage === "ja" || selectedLanguage === "it" ||
-      selectedLanguage === "es" || selectedLanguage === "de" ? selectedLanguage : "en",
-    );
-  };
-
-  const discoverKeyboards = async () => {
-    try {
-      let devices = await updateDeviceList();
-      if (!isTauri && navigator.hid && devices.length === 0) {
-        const selectedDevices = await navigator.hid.requestDevice({
-          filters: [{ usagePage: 0xff60, usage: 0x61 }],
-        });
-        if (selectedDevices.length === 0) return;
-        devices = await updateDeviceList();
-      }
-      setDeviceList(devices);
-      if (devices.length === 1) {
-        setDeviceIndex(devices[0].index);
-        if (await openKeyboard(devices[0].index)) setShowWelcome(false);
-      }
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError")) {
-        console.error("Failed to discover keyboards:", error);
-      }
-    }
-  };
-
   return (
     <UiLanguageContext.Provider value={uiLanguage}>
     <>
-      {showWelcome ? (
-        <WelcomeScreen
-          language={uiLanguage}
-          keymapLanguage={keymapLanguage}
-          onLanguageChange={changeLanguage}
-          connected={connected}
-          loading={loading}
-          devices={deviceList}
-          onConnect={() => {
-            if (connected) setShowWelcome(false);
-            else void discoverKeyboards();
-          }}
-          onSelectDevice={async (index) => {
-            setDeviceIndex(index);
-            if (await openKeyboard(index)) setShowWelcome(false);
-          }}
-        />
-      ) : (
       <Grid
         container
         spacing={2}
@@ -142,7 +92,6 @@ function App() {
       >
         <Grid item xs={12} md={12} className="app-main-panel" sx={{ pl: 0 }}>
           <AppToolbar
-            onWelcome={() => setShowWelcome(true)}
             keymapStyle={keymapStyle}
             onKeymapStyleChange={setKeymapStyle}
             lightTheme={lightTheme}
@@ -158,6 +107,28 @@ function App() {
               } else {
                 void openKeyboard(index);
               }
+            }}
+            onDeviceDiscover={async () => {
+              let devices = await updateDeviceList();
+              if (!isTauri && navigator.hid && devices.length === 0) {
+                try {
+                  const selectedDevices = await navigator.hid.requestDevice({
+                    filters: [{ usagePage: 0xff60, usage: 0x61 }],
+                  });
+                  if (selectedDevices.length === 0) return false;
+                } catch (error) {
+                  if (error instanceof DOMException && error.name === "AbortError") return false;
+                  throw error;
+                }
+                devices = await updateDeviceList();
+              }
+              setDeviceList(devices);
+              if (devices.length === 1) {
+                setDeviceIndex(devices[0].index);
+                await openKeyboard(devices[0].index);
+                return false;
+              }
+              return devices.length > 1;
             }}
             onDeviceSelectorOpen={async () => {
               const devices = await updateDeviceList();
@@ -211,7 +182,20 @@ function App() {
                   console.warn("Could not read Bluetooth battery level", error);
                 });
             }}
+            keymapLanguage={keymapLanguage}
             language={uiLanguage}
+            onLanguageChange={(selectedLanguage) => {
+              setKeymapLanguage(selectedLanguage);
+              setUiLanguage(
+                selectedLanguage === "zh" ||
+                  selectedLanguage === "ja" ||
+                  selectedLanguage === "it" ||
+                  selectedLanguage === "es" ||
+                  selectedLanguage === "de"
+                  ? selectedLanguage
+                  : "en",
+              );
+            }}
             connectedSettingsVisible={connected}
             onDownloadSettings={onVialSaveClick}
             onUploadSettings={onVialUploadJsonClick}
@@ -258,7 +242,6 @@ function App() {
           )}
         </Grid>
       </Grid>
-      )}
       <Dialog open={customEraseDialogOpen} onClose={onDialogClose}>
         <DialogContent>{quantumTranslations[uiLanguage].dialog.eraseCustom}</DialogContent>
         <DialogActions>

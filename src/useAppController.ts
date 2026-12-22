@@ -129,7 +129,7 @@ export function useAppController() {
       setDeviceIndex(undefined);
       setLoading(false);
       if (isBle) window.location.reload();
-      return false;
+      return;
     }
 
     const devices = await updateDeviceList();
@@ -147,7 +147,7 @@ export function useAppController() {
       alert(`Failed to communicate with the keyboard: ${error instanceof Error ? error.message : String(error)}`);
       setLoading(false);
       if (isBle) window.location.reload();
-      return false;
+      return;
     }
 
     let definition: Uint8Array;
@@ -161,7 +161,7 @@ export function useAppController() {
       alert(`Failed to read the keyboard definition: ${error instanceof Error ? error.message : String(error)}`);
       setLoading(false);
       if (isBle) window.location.reload();
-      return false;
+      return;
     }
 
     const parsed = Hjson.parse(new TextDecoder().decode(definition)) as VialDefinition;
@@ -191,7 +191,6 @@ export function useAppController() {
     setConnected(true);
     setLoadedDeviceIndex(openedDeviceIndex);
     setLoading(false);
-    return true;
   };
 
   const openKeyboardOnMount = useRef(openKeyboard);

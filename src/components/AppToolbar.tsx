@@ -1,7 +1,6 @@
 import DownloadIcon from "@mui/icons-material/Download";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
-import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
 import LightModeIcon from "@mui/icons-material/LightMode";
 import LinkIcon from "@mui/icons-material/Link";
 import RefreshIcon from "@mui/icons-material/Refresh";
@@ -20,6 +19,7 @@ import { ChangeEvent, MouseEvent, RefObject, useState } from "react";
 import { quantumTranslations, type UiLanguage } from "../locales/translations";
 import { isSlaveDeviceType } from "../services/vialKeyboad";
 import { KeyboardSelector } from "./KeyboardSelector";
+import { LanguageSelector } from "./LanguageSelector";
 
 /**
  * 解析固件上报的电量字节。
@@ -45,7 +45,6 @@ export type KeymapStyle =
   | "matrix-tester";
 
 type AppToolbarProps = {
-  onWelcome: () => void;
   keymapStyle: KeymapStyle;
   onKeymapStyleChange: (style: KeymapStyle) => void;
   lightTheme: boolean;
@@ -53,6 +52,7 @@ type AppToolbarProps = {
   deviceIndex: number | undefined;
   deviceList: Array<{ index: number; name: string; connection: "usb" | "ble" }>;
   onDeviceChange: (index: number | undefined) => void;
+  onDeviceDiscover: () => Promise<boolean>;
   onDeviceSelectorOpen: () => Promise<void>;
   loading: boolean;
   connected: boolean;
@@ -70,6 +70,8 @@ type AppToolbarProps = {
   batteryLevel: number | null;
   batteryLevels?: [number | null, number | null] | null;
   onRefreshBattery: () => void;
+  keymapLanguage: string;
+  onLanguageChange: (language: string) => void;
   language?: UiLanguage;
   connectedSettingsVisible: boolean;
   onDownloadSettings: () => void;
@@ -113,6 +115,15 @@ export function AppToolbar(props: AppToolbarProps) {
     ? `L ${leftBatteryLevel ?? "--"}% / R ${rightBatteryLevel ?? "--"}%`
     : `${singleBatteryLevel ?? "--"}%`;
 
+  const discoverKeyboards = async () => {
+    try {
+      const shouldShowDeviceList = await props.onDeviceDiscover();
+      setDeviceSelectorOpen(shouldShowDeviceList);
+    } catch (error) {
+      console.error("Failed to discover keyboards:", error);
+    }
+  };
+
   return (
     <Box
       className="app-toolbar"
@@ -139,11 +150,25 @@ export function AppToolbar(props: AppToolbarProps) {
           maxWidth: 560,
         }}
       >
-        <Tooltip title={props.language === "zh" ? "返回首页" : "Home"}>
-          <IconButton aria-label={props.language === "zh" ? "返回首页" : "Home"} onClick={props.onWelcome} size="small">
-            <HomeOutlinedIcon />
-          </IconButton>
-        </Tooltip>
+        <Button
+          className="vial-action-button"
+          data-keymap-load="true"
+          variant="contained"
+          size="small"
+          disabled={props.loading}
+          onClick={() => void discoverKeyboards()}
+          sx={{
+            my: 0,
+            alignSelf: "center",
+            minWidth: 76,
+            px: 1,
+            py: 0.35,
+            fontSize: "11px",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {t.connectKeyboard}
+        </Button>
         <KeyboardSelector
           deviceIndex={props.deviceIndex}
           deviceList={props.deviceList}
@@ -451,6 +476,12 @@ export function AppToolbar(props: AppToolbarProps) {
                 )}
               </IconButton>
             </Tooltip>
+            <LanguageSelector
+              languageList={["US", "zh", "de", "ja", "it", "es"]}
+              lang={props.keymapLanguage}
+              language={props.language}
+              onChange={props.onLanguageChange}
+            />
             <Box
               sx={{ display: "flex", flexDirection: "row", flexWrap: "nowrap", gap: 1 }}
               hidden={!props.connectedSettingsVisible}

@@ -672,21 +672,6 @@
     "group": "rgb",
     "key": "RGB_VAI",
     "aliases": [
-      "Bright-"
-    ],
-    "language": {
-      "zh": {
-        "label": "亮度-"
-      },
-      "de": {
-        "label": "Helligkeit -"
-      }
-    }
-  },
-  "0x7828": {
-    "group": "rgb",
-    "key": "RGB_VAD",
-    "aliases": [
       "Bright+"
     ],
     "language": {
@@ -695,6 +680,21 @@
       },
       "de": {
         "label": "Helligkeit +"
+      }
+    }
+  },
+  "0x7828": {
+    "group": "rgb",
+    "key": "RGB_VAD",
+    "aliases": [
+      "Bright-"
+    ],
+    "language": {
+      "zh": {
+        "label": "亮度-"
+      },
+      "de": {
+        "label": "Helligkeit -"
       }
     }
   },

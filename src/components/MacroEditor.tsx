@@ -130,6 +130,7 @@ function MacroEntry(props: {
   const t = quantumTranslations[props.language ?? "en"];
   const [actions, setActions] = useState<number[][]>([[]]);
   const [focusedAction, setFocusedAction] = useState<number | null>(null);
+  const [modifierTemplate, setModifierTemplate] = useState<QmkKeycode | null>(null);
   const [recording, setRecording] = useState(false);
   const heldKeys = useRef(new Map<string, number>());
   const recordedEvents = useRef<{ code: string; keycode: number; pressed: boolean; at: number }[]>([]);
@@ -217,18 +218,20 @@ function MacroEntry(props: {
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
       const keycode = toKeycode(event.code);
       if (keycode === undefined) return;
-      event.preventDefault();
       if (event.repeat || heldKeys.current.has(event.code)) return;
       heldKeys.current.set(event.code, keycode);
       recordedEvents.current.push({ code: event.code, keycode, pressed: true, at: performance.now() });
       setActions(buildRecordedActions(recordedEvents.current));
     };
     const onKeyUp = (event: KeyboardEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
       const keycode = heldKeys.current.get(event.code);
       if (keycode === undefined) return;
-      event.preventDefault();
       heldKeys.current.delete(event.code);
       recordedEvents.current.push({ code: event.code, keycode, pressed: false, at: performance.now() });
       setActions(buildRecordedActions(recordedEvents.current));
@@ -390,7 +393,7 @@ function MacroEntry(props: {
             ) : (
               <>
                 <EditableKey
-                  keycode={props.keycodeConverter.convertIntToKeycode(action[2])}
+                  keycode={focusedAction === idx && modifierTemplate ? modifierTemplate : props.keycodeConverter.convertIntToKeycode(action[2])}
                   onKeycodeChange={(keycode) =>
                     setActions(
                       actions.map((action, id) =>
@@ -399,6 +402,7 @@ function MacroEntry(props: {
                     )
                   }
                   onClick={() => {
+                    setModifierTemplate(null);
                     setFocusedAction(idx);
                   }}
                 ></EditableKey>
@@ -457,11 +461,20 @@ function MacroEntry(props: {
               { label: t.keycodeTabs.TapDance, keygroup: ["tapdance"] },
             ]}
             onKeycodeSelect={(keycode: QmkKeycode) => {
+              if (modifierTemplate) {
+                const combined = props.keycodeConverter.combineBaseKeycode(modifierTemplate, keycode);
+                if (!combined) return;
+                keycode = combined;
+              } else if (keycode.label === "(kc)" && keycode.tap === 0) {
+                setModifierTemplate(keycode);
+                return;
+              }
               setActions((currentActions) =>
                 currentActions.map((action, index) =>
                   index === focusedAction ? [action[0], action[1], keycode.value] : action,
                 ),
               );
+              setModifierTemplate(null);
               setFocusedAction(null);
             }}
           />

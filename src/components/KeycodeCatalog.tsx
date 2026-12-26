@@ -19,6 +19,21 @@ import {
 } from "./useKeySettingHint";
 
 const WIDTH_1U = 50;
+const RGB_KEYCODE_ORDER = new Map(
+  [
+    "RGB_TOG",
+    "RGB_MODE_REVERSE",
+    "RGB_MODE_FORWARD",
+    "RGB_HUD",
+    "RGB_HUI",
+    "RGB_SAD",
+    "RGB_SAI",
+    "RGB_VAD",
+    "RGB_VAI",
+    "RGB_SPD",
+    "RGB_SPI",
+  ].map((key, index) => [key, index]),
+);
 const BASIC_KEYBOARD_ROWS: (string | null)[][] = [
   [
     "KC_ESCAPE",
@@ -706,6 +721,13 @@ export function KeycodeCatalog(props: {
                           !(props.hideRgbMatrixKeys && keycode.group === "rgb_matrix") &&
                           !(props.hideDynamicMacroKeys && keycode.key.startsWith("QK_DYNAMIC_MACRO_")),
                       )
+                      .sort((left, right) => {
+                        if (keygroup !== "rgb") return 0;
+                        return (
+                          (RGB_KEYCODE_ORDER.get(left.key) ?? Number.MAX_SAFE_INTEGER) -
+                          (RGB_KEYCODE_ORDER.get(right.key) ?? Number.MAX_SAFE_INTEGER)
+                        );
+                      })
                       .map((keycode, index) => {
                         const animationDelay = Math.min(MAX_ANIMATION_DELAY_MS, index * 12);
                         return match(keycode.group)

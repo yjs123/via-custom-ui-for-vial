@@ -307,6 +307,9 @@ function MacroEntry(props: {
         </Button>
       </div>
       {actions.map((action, idx) => {
+        const keycode = focusedAction === idx && modifierTemplate
+          ? modifierTemplate
+          : props.keycodeConverter.convertIntToKeycode(action[2]);
         return (
           <Stack key={idx} className="macro-entry-row" direction={"row"} mt={0.5}>
             <IconButton
@@ -321,7 +324,11 @@ function MacroEntry(props: {
                   borderColor: "#fca5a5",
                 },
               }}
-              onClick={() => setActions(actions.filter((_, id) => id !== idx))}
+              onClick={() => {
+                setModifierTemplate(null);
+                setFocusedAction(null);
+                setActions(actions.filter((_, id) => id !== idx));
+              }}
             >
               <Delete></Delete>
             </IconButton>
@@ -332,6 +339,8 @@ function MacroEntry(props: {
               }}
               onClick={() => {
                 if (idx > 0) {
+                  setModifierTemplate(null);
+                  setFocusedAction(null);
                   setActions(
                     actions.map((action, id) =>
                       id == idx - 1 ? actions[idx] : id == idx ? actions[idx - 1] : action,
@@ -349,6 +358,8 @@ function MacroEntry(props: {
               }}
               onClick={() => {
                 if (idx < actions.length - 1) {
+                  setModifierTemplate(null);
+                  setFocusedAction(null);
                   setActions(
                     actions.map((action, id) =>
                       id == idx + 1 ? actions[idx] : id == idx ? actions[idx + 1] : action,
@@ -393,7 +404,7 @@ function MacroEntry(props: {
             ) : (
               <>
                 <EditableKey
-                  keycode={focusedAction === idx && modifierTemplate ? modifierTemplate : props.keycodeConverter.convertIntToKeycode(action[2])}
+                  keycode={keycode}
                   onKeycodeChange={(keycode) =>
                     setActions(
                       actions.map((action, id) =>
@@ -405,6 +416,10 @@ function MacroEntry(props: {
                     setModifierTemplate(null);
                     setFocusedAction(idx);
                   }}
+                  onTapClick={keycode.modNameLabel && keycode.tap !== undefined ? () => {
+                    setModifierTemplate(keycode);
+                    setFocusedAction(idx);
+                  } : undefined}
                 ></EditableKey>
                 <div className="macro-item-label">
                   {
@@ -431,21 +446,30 @@ function MacroEntry(props: {
         <Button onClick={() => setActions([...actions, [1, 4, 0]])}>{t.macro.addDelay}</Button>
       </div>
       <div>
-        <Button onClick={() => setActions(getActions(props.buffer))}>{t.macro.revert}</Button>
+        <Button onClick={() => {
+          setModifierTemplate(null);
+          setFocusedAction(null);
+          setActions(getActions(props.buffer));
+        }}>{t.macro.revert}</Button>
         <Button
           color="error"
           disabled={recording}
-          onClick={() => setActions([])}
+          onClick={() => {
+            setModifierTemplate(null);
+            setFocusedAction(null);
+            setActions([]);
+          }}
         >
           {t.macro.clearAll}
         </Button>
-        <Button disabled={recording} onClick={() => props.onSave(actions)} variant="outlined">
+        <Button disabled={recording || modifierTemplate !== null} onClick={() => props.onSave(actions)} variant="outlined">
           {t.macro.save}
         </Button>
       </div>
       {focusedAction !== null && (
         <Box sx={{ mt: 2 }}>
           <KeycodeCatalog
+            key={modifierTemplate ? "base-key-selection" : "keycode-selection"}
             keycodeConverter={props.keycodeConverter}
             hideRgbMatrixKeys
             hideBacklightControlKeys

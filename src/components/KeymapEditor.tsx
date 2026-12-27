@@ -57,6 +57,7 @@ export function KeymapEditor(props: {
 }) {
   const [keycodeConverter, setKeycodeConverter] = useState<KeycodeConverter>();
   const [focusedKey, setFocusedKey] = useState<KeymapKeyProperties | null>(null);
+  const [catalogResetToken, setCatalogResetToken] = useState(0);
 
   useEffect(() => {
     KeycodeConverter.Create(
@@ -127,6 +128,7 @@ export function KeymapEditor(props: {
           {...props}
           layerCount={props.dynamicEntryCount.layer}
           keycodeConverter={keycodeConverter}
+          onBaseKeySelect={() => setCatalogResetToken((token) => token + 1)}
         ></LayerEditor>
       </Box>
 
@@ -153,6 +155,7 @@ export function KeymapEditor(props: {
         }}
       >
         <KeycodeCatalog
+          key={catalogResetToken}
           keycodeConverter={keycodeConverter}
           hideDynamicMacroKeys
           hideRgbMatrixKeys

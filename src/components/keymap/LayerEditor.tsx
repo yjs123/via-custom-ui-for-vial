@@ -13,6 +13,7 @@ export function LayerEditor(props: {
   layerCount: number;
   keycodeConverter: KeycodeConverter;
   dynamicEntryCount: { tapdance: number };
+  onBaseKeySelect?: () => void;
   onTapdanceSelect?: (index: number) => void;
   onMacroSelect?: (index: number) => void;
 }) {
@@ -172,6 +173,7 @@ export function LayerEditor(props: {
             encodermap={encodermap[layer] ?? []}
             keycodeconverter={props.keycodeConverter}
             shortcutByKeycode={shortcutByKeycode}
+            onBaseKeySelect={props.onBaseKeySelect}
             onKeycodeChange={(target: KeymapKeyProperties, newKeycode: QmkKeycode) => {
               if (target.isEncoder) {
                 const newencoder = { ...encodermap };

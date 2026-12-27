@@ -99,6 +99,11 @@
   border-radius: 3px;
 }
 
+.macro-entry-row .keymap-key button.layer-tap-tap:not(:hover):not(:focus-visible):not([aria-pressed="true"]) {
+  outline: 1px solid rgba(148, 163, 184, 0.7);
+  outline-offset: -1px;
+}
+
 .keymap-key button.layer-tap-tap:hover,
 .keymap-key button.layer-tap-tap[aria-pressed="true"],
 .keymap-key button.layer-tap-tap:focus-visible {

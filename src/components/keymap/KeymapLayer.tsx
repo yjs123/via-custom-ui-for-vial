@@ -26,6 +26,7 @@ export function KeymapLayer(props: {
   encodermap: number[][];
   keycodeconverter: KeycodeConverter;
   shortcutByKeycode: { [keycode: number]: string };
+  onBaseKeySelect?: () => void;
   onKeycodeChange?: (target: KeymapKeyProperties, newKeycode: QmkKeycode) => void;
 }) {
   const { hintTarget, hintClick, closeHint, hintAreaId } = useKeySettingHint();
@@ -167,6 +168,7 @@ export function KeymapLayer(props: {
             onTapClick={(target, ctrlKey) => {
               setIsTapFocused(true);
               setFocusedKey({ ...p, reactKey: idx.toString() });
+              props.onBaseKeySelect?.();
               if (ctrlKey) hintClick(p.keycode, target);
             }}
             onKeycodeChange={props.onKeycodeChange}

@@ -157,6 +157,19 @@ const BASIC_KEY_MARGIN_RIGHT: Record<string, number> = {
   KC_F4: 25,
   KC_F8: 25,
 };
+const HIDDEN_BASIC_KEYCODES = new Set([
+  "KC_TRANSPARENT",
+  "KC_APPLICATION",
+  "KC_KB_POWER",
+  "KC_KP_EQUAL",
+  "KC_FIND",
+  "KC_KB_MUTE",
+  "KC_KB_VOLUME_UP",
+  "KC_KB_VOLUME_DOWN",
+  "KC_LOCKING_NUM_LOCK",
+  "KC_LOCKING_SCROLL_LOCK",
+  "KC_CANCEL",
+]);
 
 function KeyListKey(props: {
   keycode: QmkKeycode;
@@ -285,7 +298,12 @@ function BasicKeyboardLayout(props: {
     );
   };
 
-  const remainingKeys = props.keycodes.filter((keycode) => !layoutKeys.has(keycode.key));
+  const remainingKeys = props.keycodes.filter(
+    (keycode) =>
+      !layoutKeys.has(keycode.key) &&
+      !HIDDEN_BASIC_KEYCODES.has(keycode.key) &&
+      !keycode.aliases?.some((alias) => HIDDEN_BASIC_KEYCODES.has(alias)),
+  );
 
   return (
     <>
